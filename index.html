@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardPulse 卡脈｜台灣信用卡即時優惠比較與刷卡神算</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 頂部導覽列（Money101 清爽白底無滑軌設計） -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <div class="brand-mark">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="4.5" width="20" height="15" rx="3.2" stroke="currentColor" stroke-width="2" />
+            <path d="M2 9.5H22" stroke="currentColor" stroke-width="1.9" />
+            <path d="M6.5 14.5H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="17.5" cy="14.5" r="1.8" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CardPulse <small>卡脈</small></span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="主要功能選單">
+        <button class="nav-btn active" data-tab="finder">刷卡神算</button>
+        <button class="nav-btn" data-tab="directory">熱門卡別</button>
+        <button class="nav-btn" data-tab="calendar">
+          登錄期限 <span class="nav-badge warn" id="urgentCountBadge">0</span>
+        </button>
+        <button class="nav-btn" data-tab="tools">實用工具</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="sync-pill" id="syncBtn" title="即時同步最新優惠快訊與即時匯率">
+          <span class="sync-dot" id="syncDot"></span>
+          <span class="sync-label" id="syncBtnLabel">即時更新</span>
+        </button>
+        <button class="icon-btn" id="themeToggleBtn" title="切換純白／深色模式" aria-label="切換主題">
+          <span id="themeIcon">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 極簡狀態資訊條 -->
+  <div class="status-strip">
+    <div class="status-strip-inner">
+      <div class="status-left">
+        <span class="status-chip" id="modeBadge">即時同步連線中</span>
+        <span class="status-meta" id="lastUpdatedLabel">資料載入中...</span>
+      </div>
+      <div class="status-right">
+        <span class="status-meta" id="rateTicker">匯率載入中...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="container">
+
+    <!-- ===================== 分頁 1：刷卡神算 ===================== -->
+    <section class="tab-panel active" id="tab-finder">
+      <!-- 緊湊搜尋與試算條 -->
+      <div class="hero-search-card">
+        <div class="search-top-row">
+          <div class="input-box search-main">
+            <span class="input-prefix">🔍</span>
+            <input
+              type="text"
+              id="searchQuery"
+              placeholder="輸入要刷的店家、項目或支付（如：7-11、星巴克、蝦皮、LINE Pay、日本藥妝、高鐵、水電費...）"
+              autocomplete="off"
+            />
+            <button class="clear-btn hidden" id="clearSearchBtn" aria-label="清除搜尋">✕</button>
+          </div>
+
+          <div class="input-box amount-main">
+            <span class="input-prefix mono">NT$</span>
+            <input
+              type="number"
+              id="spendAmount"
+              value="2000"
+              min="1"
+              step="100"
+              class="tabular"
+              aria-label="預計消費金額"
+            />
+          </div>
+        </div>
+
+        <div class="search-sub-row">
+          <div class="scenario-chips" id="scenarioChips"></div>
+        </div>
+
+        <div class="filter-bar">
+          <div class="quick-amounts-row">
+            <span class="row-label">金額：</span>
+            <button class="chip-btn amt-preset" data-amount="500">500</button>
+            <button class="chip-btn amt-preset active" data-amount="2000">2,000</button>
+            <button class="chip-btn amt-preset" data-amount="5000">5,000</button>
+            <button class="chip-btn amt-preset" data-amount="15000">1.5萬</button>
+            <button class="chip-btn amt-preset" data-amount="50000">5萬</button>
+          </div>
+
+          <div class="toggle-filters">
+            <label class="toggle-chip">
+              <input type="checkbox" id="filterNoReg" />
+              <span>免登錄</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="filterNoHighAsset" />
+              <span>免高資產</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="filterNoCap" />
+              <span>無上限</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="filterNetForeign" checked />
+              <span>海外扣1.5%費</span>
+            </label>
+            <button class="btn-link" id="resetFiltersBtn">重設</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 搜尋結果 + 右側精簡快訊 -->
+      <div class="finder-layout">
+        <div class="results-column">
+          <div class="section-header compact">
+            <div class="section-title-inline">
+              <h2 id="resultsHeading">最佳刷卡回饋排行</h2>
+              <span class="section-sub" id="resultsSubtitle"></span>
+            </div>
+          </div>
+
+          <div id="resultsList" class="results-list"></div>
+        </div>
+
+        <aside class="sidebar-column">
+          <div class="side-card">
+            <div class="side-card-head">
+              <h3>⚡ 即時信用卡優惠快訊</h3>
+              <button class="btn-ghost btn-xs" id="sideSyncBtn">↻ 刷新</button>
+            </div>
+            <p class="side-desc" id="newsSyncStatus">點擊「即時更新」同步最新銀行公告與即時匯率</p>
+            <div id="liveNewsList" class="news-list"></div>
+          </div>
+
+          <div class="side-card">
+            <div class="side-card-head">
+              <h3>📌 本月重要提醒</h3>
+            </div>
+            <div id="quickAlertsList" class="alerts-mini-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== 分頁 2：熱門卡別 ===================== -->
+    <section class="tab-panel" id="tab-directory">
+      <div class="toolbar-card">
+        <div class="toolbar-left">
+          <h2>熱門信用卡總覽</h2>
+          <div class="directory-filters">
+            <select id="dirBankFilter" class="select-input">
+              <option value="all">全部銀行</option>
+            </select>
+            <select id="dirCategoryFilter" class="select-input">
+              <option value="all">全部主力用途</option>
+            </select>
+            <select id="dirSortBy" class="select-input">
+              <option value="maxRate">最高回饋率優先</option>
+              <option value="expiring">有效期限將屆優先</option>
+            </select>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="segmented-control" role="group" aria-label="檢視模式">
+            <button class="seg-btn view-btn active" data-dir-view="list">≡ 精簡列表</button>
+            <button class="seg-btn view-btn" data-dir-view="grid">⊞ 卡面網格</button>
+          </div>
+          <button class="btn-primary btn-sm" id="openAddCardModalBtn">＋ 新增自訂卡</button>
+        </div>
+      </div>
+
+      <div id="directoryGrid" class="directory-list"></div>
+    </section>
+
+    <!-- ===================== 分頁 3：登錄與權益期限 ===================== -->
+    <section class="tab-panel" id="tab-calendar">
+      <div class="calendar-two-col">
+        <div>
+          <div class="section-header">
+            <div>
+              <h2>🔥 必搶限量登錄任務</h2>
+              <p class="section-sub">勾選本月已完成項目，或一鍵匯出 .ics 行事曆鬧鐘</p>
+            </div>
+          </div>
+          <div id="registrationList" class="reg-list"></div>
+        </div>
+
+        <div>
+          <div class="section-header">
+            <div>
+              <h2>⏳ 優惠有效日期倒數</h2>
+              <p class="section-sub">跨季前提醒檢查銀行最新權益公告</p>
+            </div>
+          </div>
+          <div id="expiryList" class="expiry-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 分頁 5：實用工具箱 ===================== -->
+    <section class="tab-panel" id="tab-tools">
+      <div class="tools-grid">
+        <div class="tool-card">
+          <div class="tool-head">
+            <h2>✈️ 海外刷卡淨回饋計算機</h2>
+            <p class="section-sub">即時匯率換算台幣並扣除 1.5% 海外手續費，秒比旅外神卡淨賺金額</p>
+          </div>
+          <div class="tool-form-row">
+            <div class="input-group">
+              <label for="fxCurrency">消費幣別</label>
+              <select id="fxCurrency" class="select-input full">
+                <option value="JPY">日圓 (JPY)</option>
+                <option value="KRW">韓元 (KRW)</option>
+                <option value="USD">美元 (USD)</option>
+                <option value="EUR">歐元 (EUR)</option>
+                <option value="THB">泰銖 (THB)</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="fxAmount">外幣消費金額</label>
+              <input type="number" id="fxAmount" class="text-input tabular" value="30000" min="1" />
+            </div>
+          </div>
+          <div class="fx-summary" id="fxSummary"></div>
+          <div class="fx-results" id="fxResults"></div>
+        </div>
+
+        <div class="tool-card">
+          <div class="tool-head">
+            <h2>✂️ 大額刷卡最佳拆單建議器</h2>
+            <p class="section-sub">超過單卡封頂上限時，自動計算兩張卡最佳拆刷金額與多賺回饋</p>
+          </div>
+          <div class="tool-form-row">
+            <div class="input-group">
+              <label for="splitQuery">消費情境</label>
+              <select id="splitQuery" class="select-input full">
+                <option value="日本旅遊">日本旅遊 / 藥妝電器</option>
+                <option value="蝦皮">網購電商（蝦皮 / momo / PChome）</option>
+                <option value="餐廳">餐廳聚餐 / 百貨購物</option>
+                <option value="LINE Pay">LINE Pay 行動支付</option>
+                <option value="海外">海外一般消費（歐美/日韓）</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label for="splitAmount">總消費金額（NT$）</label>
+              <input type="number" id="splitAmount" class="text-input tabular" value="50000" min="1000" step="1000" />
+            </div>
+          </div>
+          <div id="splitResult" class="split-result"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 浮動 PK 比較列 -->
+  <div class="compare-dock hidden" id="compareDock">
+    <div class="compare-dock-inner">
+      <div class="compare-dock-items" id="compareDockItems"></div>
+      <div class="compare-dock-actions">
+        <button class="btn-ghost btn-sm" id="clearCompareBtn">清除</button>
+        <button class="btn-primary btn-sm" id="openCompareModalBtn">開始並排 PK 比較</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 卡片詳細資訊 Modal -->
+  <div class="modal-backdrop hidden" id="cardDetailModal" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <h3 id="detailModalTitle">卡片詳情</h3>
+        <button class="icon-btn" data-close-modal="cardDetailModal">✕</button>
+      </div>
+      <div class="modal-body" id="cardDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- 並排比較 Modal -->
+  <div class="modal-backdrop hidden" id="compareModal" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-xl">
+      <div class="modal-header">
+        <h3>熱門神卡並排 PK 比較</h3>
+        <button class="icon-btn" data-close-modal="compareModal">✕</button>
+      </div>
+      <div class="modal-body" id="compareModalBody"></div>
+    </div>
+  </div>
+
+  <!-- 新增自訂卡片 Modal -->
+  <div class="modal-backdrop hidden" id="addCardModal" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-header">
+        <h3 id="addCardModalTitle">新增自訂卡片與優惠規則</h3>
+        <button class="icon-btn" data-close-modal="addCardModal">✕</button>
+      </div>
+      <form class="modal-body form-stack" id="addCardForm">
+        <input type="hidden" id="editCardId" />
+        <div class="form-row-2">
+          <div class="input-group">
+            <label for="fCardName">卡片名稱 *</label>
+            <input type="text" id="fCardName" class="text-input" required placeholder="例：中信 UNIOPEN 聯名卡" />
+          </div>
+          <div class="input-group">
+            <label for="fCardBank">發卡銀行 *</label>
+            <input type="text" id="fCardBank" class="text-input" required placeholder="例：中國信託" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="input-group">
+            <label for="fCardNetwork">發卡組織</label>
+            <select id="fCardNetwork" class="select-input full">
+              <option value="VISA">VISA</option>
+              <option value="Mastercard">Mastercard</option>
+              <option value="JCB">JCB</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label for="fRewardType">回饋型態</label>
+            <input type="text" id="fRewardType" class="text-input" value="現金回饋" />
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="fTagline">一句話特色摘要 *</label>
+          <input type="text" id="fTagline" class="text-input" required placeholder="例：指定通路 5%、海外消費 3% 無上限" />
+        </div>
+        <div class="form-row-2">
+          <div class="input-group">
+            <label for="fValidTo">權益有效截止日 *</label>
+            <input type="date" id="fValidTo" class="text-input" value="2027-06-30" required />
+          </div>
+          <div class="input-group">
+            <label for="fApplyUrl">官方申請網站 URL *</label>
+            <input type="url" id="fApplyUrl" class="text-input" required placeholder="https://..." />
+          </div>
+        </div>
+        <hr class="divider" />
+        <div class="form-row-2">
+          <div class="input-group">
+            <label for="fRuleLabel">優惠項目名稱 *</label>
+            <input type="text" id="fRuleLabel" class="text-input" required placeholder="例：超商與行動支付加碼" />
+          </div>
+          <div class="input-group">
+            <label for="fRuleCategory">主力分類</label>
+            <select id="fRuleCategory" class="select-input full">
+              <option value="mobile_pay">行動支付</option>
+              <option value="ecommerce">網購電商</option>
+              <option value="convenience">超商量販</option>
+              <option value="dining">餐飲外送</option>
+              <option value="department">百貨購物</option>
+              <option value="japan">日本消費</option>
+              <option value="travel">海外旅遊</option>
+              <option value="transport">交通加油</option>
+              <option value="digital">數位娛樂</option>
+              <option value="bills">繳費保費</option>
+              <option value="general">一般消費</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label for="fRuleMerchants">適用商家關鍵字（逗號分隔）</label>
+          <input type="text" id="fRuleMerchants" class="text-input" placeholder="例：7-11, 全家, LINE Pay, 星巴克" />
+        </div>
+        <div class="form-row-3">
+          <div class="input-group">
+            <label for="fRuleRate">總回饋率 (%) *</label>
+            <input type="number" id="fRuleRate" class="text-input tabular" step="0.1" min="0" max="50" value="4.0" required />
+          </div>
+          <div class="input-group">
+            <label for="fRuleBaseRate">基礎無上限 (%)</label>
+            <input type="number" id="fRuleBaseRate" class="text-input tabular" step="0.1" min="0" max="50" value="1.0" />
+          </div>
+          <div class="input-group">
+            <label for="fRuleCap">加碼月上限 (NT$，留空無上限)</label>
+            <input type="number" id="fRuleCap" class="text-input tabular" min="0" placeholder="例：500" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="input-group">
+            <label for="fMinSpend">最低消費門檻 (NT$)</label>
+            <input type="number" id="fMinSpend" class="text-input tabular" min="0" value="0" />
+          </div>
+          <div class="input-group">
+            <label for="fFeeWaiver">免年費門檻說明</label>
+            <input type="text" id="fFeeWaiver" class="text-input" value="電子帳單免年費" />
+          </div>
+        </div>
+        <div class="toggle-filters">
+          <label class="toggle-chip">
+            <input type="checkbox" id="fRequiresReg" />
+            <span>此優惠需登錄</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="fIsForeign" />
+            <span>屬海外消費（收 1.5% 手續費）</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost btn-sm" data-close-modal="addCardModal">取消</button>
+          <button type="submit" class="btn-primary btn-sm">儲存卡片優惠</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>

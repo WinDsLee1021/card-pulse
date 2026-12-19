@@ -1,0 +1,10 @@
+# 本機個人狀態與暫存檔
+data/user-state.json
+data/live-cache.json
+*.tmp
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+Thumbs.db
