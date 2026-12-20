@@ -186,6 +186,7 @@ class CardPulseHandler(SimpleHTTPRequestHandler):
         ".webp": "image/webp",
         ".svg": "image/svg+xml",
         ".json": "application/json; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
     }
 
     def __init__(self, *args, **kwargs):

@@ -143,14 +143,19 @@ html, body {
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0070c9 0%, #009a63 100%);
-  box-shadow: 0 3px 10px rgba(0, 112, 201, 0.24);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 112, 201, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-title {

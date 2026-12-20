@@ -1,0 +1,25 @@
+{
+  "name": "CardPulse 卡脈｜台灣信用卡即時優惠與刷卡神算",
+  "short_name": "CardPulse 卡脈",
+  "description": "台灣熱門信用卡即時優惠比較、回饋精算、登錄提醒與海外刷卡試算工具",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#0070c9",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
