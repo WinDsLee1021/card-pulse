@@ -644,13 +644,16 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   height: 68px;
   border-radius: 7px;
   overflow: hidden;
-  background: #f8fafc;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+}
+.fx-row .card-face-wrap {
+  background: var(--bg-input);
 }
 .card-face-wrap.xxs {
   width: 64px;
@@ -683,8 +686,8 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 }
 .card-face-img.contain {
   object-fit: contain;
-  background: #ffffff;
-  padding: 2px;
+  background: transparent;
+  padding: 0;
 }
 .result-card:hover .card-face-img,
 .dir-row:hover .card-face-img,
@@ -1479,4 +1482,80 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   .result-metrics { align-items: flex-start; text-align: left; }
   .result-cta-col { grid-column: 1 / -1; flex-direction: row; }
   .dir-row { grid-template-columns: 84px minmax(0, 1fr); }
+}
+
+/* 手機介面：卡面網格明確呈現左右 2 欄配置 */
+@media (max-width: 640px) {
+  .container { padding: 12px 12px 72px; }
+  .topbar-inner { padding: 8px 12px; }
+  .status-strip-inner { padding: 5px 12px; }
+
+  .results-grid,
+  .directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .result-grid-card,
+  .dir-card {
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .result-grid-head,
+  .dir-card-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .result-grid-head .card-face-wrap.xs,
+  .dir-card-top .card-face-wrap.xs {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.586 / 1;
+    border-radius: 7px;
+  }
+
+  .result-grid-card .card-name,
+  .dir-card .dir-row-title {
+    font-size: 0.8rem !important;
+    white-space: normal !important;
+    line-height: 1.25;
+  }
+
+  .result-grid-card .rule-label,
+  .dir-card .dir-tagline {
+    font-size: 0.7rem;
+    min-height: 0;
+  }
+
+  .result-grid-metrics {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 5px 7px;
+  }
+
+  .result-grid-card .tags-row .tag,
+  .dir-card .tags-row .tag {
+    font-size: 0.62rem;
+    padding: 1px 4px;
+  }
+
+  .result-grid-actions {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .dir-card .dir-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .dir-card .dir-actions .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
 }

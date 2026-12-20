@@ -508,7 +508,7 @@
   }
 
   // ==================== 真實實體卡面圖片 HTML ====================
-  const CONTAIN_FACE_IDS = new Set(["mega-esecond", "fubon-costco", "esun-unicard", "sinopac-daway", "hsbc-liveplus", "dbs-eco", "cathay-cube"]);
+  const CONTAIN_FACE_IDS = new Set(["mega-esecond", "fubon-costco"]);
 
   function cardVisualHtml(card, size = "sm") {
     const shortName = card.name.replace(card.bank, "").trim() || card.name;
