@@ -1,9 +1,23 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="light">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>CardPulse 卡脈｜台灣信用卡即時優惠比較與刷卡神算</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("cardpulse_theme_v3");
+        var theme = (saved === "light" || saved === "dark")
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -85,9 +99,10 @@
             <input
               type="number"
               id="spendAmount"
-              value="2000"
+              value=""
               min="1"
               step="100"
+              placeholder="輸入金額"
               class="tabular"
               aria-label="預計消費金額"
             />
@@ -102,7 +117,7 @@
           <div class="quick-amounts-row">
             <span class="row-label">金額：</span>
             <button class="chip-btn amt-preset" data-amount="500">500</button>
-            <button class="chip-btn amt-preset active" data-amount="2000">2,000</button>
+            <button class="chip-btn amt-preset" data-amount="2000">2,000</button>
             <button class="chip-btn amt-preset" data-amount="5000">5,000</button>
             <button class="chip-btn amt-preset" data-amount="15000">1.5萬</button>
             <button class="chip-btn amt-preset" data-amount="50000">5萬</button>
@@ -135,8 +150,12 @@
         <div class="results-column">
           <div class="section-header compact">
             <div class="section-title-inline">
-              <h2 id="resultsHeading">最佳刷卡回饋排行</h2>
+              <h2 id="resultsHeading">熱門神卡精選排行</h2>
               <span class="section-sub" id="resultsSubtitle"></span>
+            </div>
+            <div class="segmented-control compact-seg" role="group" aria-label="排行檢視模式">
+              <button class="seg-btn finder-view-btn active" data-finder-view="list">≡ 精簡列表</button>
+              <button class="seg-btn finder-view-btn" data-finder-view="grid">⊞ 卡面網格</button>
             </div>
           </div>
 
@@ -209,7 +228,7 @@
         <div>
           <div class="section-header">
             <div>
-              <h2>⏳ 優惠有效日期倒數</h2>
+              <h2>⏳ 信用卡權益更新倒數</h2>
               <p class="section-sub">跨季前提醒檢查銀行最新權益公告</p>
             </div>
           </div>
@@ -248,7 +267,7 @@
 
         <div class="tool-card">
           <div class="tool-head">
-            <h2>✂️ 大額刷卡最佳拆單建議器</h2>
+            <h2>✂️ 大額刷卡最佳拆單建議</h2>
             <p class="section-sub">超過單卡封頂上限時，自動計算兩張卡最佳拆刷金額與多賺回饋</p>
           </div>
           <div class="tool-form-row">

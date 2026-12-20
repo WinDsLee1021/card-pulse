@@ -8,7 +8,7 @@
   const STORAGE_KEYS = {
     USER_STATE: "cardpulse_user_state_v1",
     CUSTOM_CARDS: "cardpulse_cards_override_v1",
-    THEME: "cardpulse_theme_v2",
+    THEME: "cardpulse_theme_v3",
   };
 
   const DEFAULT_RATES = {
@@ -26,6 +26,7 @@
     exchangeRates: { ...DEFAULT_RATES },
     activeTab: "finder",
     scope: "all", // 'all' | 'owned'
+    finderView: "list", // 'list' | 'grid'
     dirView: "list", // 'list' | 'grid'
     compareIds: [],
     userState: {
@@ -511,7 +512,7 @@
 
   function cardVisualHtml(card, size = "sm") {
     const shortName = card.name.replace(card.bank, "").trim() || card.name;
-    const sizeCls = size === "lg" ? "lg" : size === "md" ? "md" : size === "xs" ? "xs" : "";
+    const sizeCls = size === "lg" ? "lg" : size === "md" ? "md" : size === "xs" ? "xs" : size === "xxs" ? "xxs" : "";
     const containCls = CONTAIN_FACE_IDS.has(card.id) ? "contain" : "";
 
     if (card.cardImage) {
@@ -567,7 +568,11 @@
 
   function renderFinderResults() {
     const query = $("#searchQuery").value.trim();
-    const amount = Math.max(1, Number($("#spendAmount").value) || 1000);
+    const rawAmountStr = ($("#spendAmount").value || "").trim();
+    const parsedAmount = Number(rawAmountStr);
+    const hasAmount = rawAmountStr !== "" && Number.isFinite(parsedAmount) && parsedAmount > 0;
+    const calcAmount = hasAmount ? parsedAmount : 1000;
+
     const opts = {
       scope: appState.scope,
       noReg: $("#filterNoReg").checked,
@@ -576,15 +581,34 @@
       netForeign: $("#filterNetForeign").checked,
     };
 
-    const results = evaluateAllCards(query, amount, opts);
+    const results = evaluateAllCards(query, calcAmount, opts);
+    if (!hasAmount) {
+      // 未輸入消費金額時，純依表定/實質回饋率由高到低排序（不因預設金額觸發封頂）
+      results.sort((a, b) => {
+        const rateA = (Number(a.rule.rate) || 0) - (opts.netForeign && a.rule.isForeign ? 1.5 : 0);
+        const rateB = (Number(b.rule.rate) || 0) - (opts.netForeign && b.rule.isForeign ? 1.5 : 0);
+        if (Math.abs(rateB - rateA) > 0.01) return rateB - rateA;
+        return b.matchScore - a.matchScore;
+      });
+    }
+
     const listEl = $("#resultsList");
+    listEl.className = appState.finderView === "grid" ? "results-grid" : "results-list";
 
     $("#resultsHeading").textContent = query
-      ? `「${query}」刷 NT$${fmtNum(amount)} 最佳信用卡排行`
-      : `NT$${fmtNum(amount)} 熱門神卡精選排行`;
-    $("#resultsSubtitle").textContent = `共篩選出 ${results.length} 張適用卡片，已依預估實拿回饋由高到低排序${opts.netForeign ? "（海外消費已扣除 1.5% 手續費）" : ""}`;
+      ? hasAmount
+        ? `「${query}」刷 NT$${fmtNum(parsedAmount)} 最佳信用卡排行`
+        : `「${query}」最佳信用卡排行`
+      : hasAmount
+      ? `NT$${fmtNum(parsedAmount)} 熱門神卡精選排行`
+      : `熱門神卡精選排行`;
+
+    $("#resultsSubtitle").textContent = hasAmount
+      ? `共 ${results.length} 張適用卡片，依實拿回饋由高到低排序${opts.netForeign ? "（海外已扣 1.5% 手續費）" : ""}`
+      : `共 ${results.length} 張適用卡片，依回饋率排序｜輸入金額可即時試算實拿回饋與上限`;
 
     if (results.length === 0) {
+      listEl.className = "results-list";
       listEl.innerHTML = `
         <div class="empty-state">
           <h3>找不到符合目前條件的信用卡</h3>
@@ -599,11 +623,11 @@
         const { card, rule } = item;
         const rank = idx + 1;
         const daysLeft = daysUntil(card.validTo);
-        const currentPlan = appState.userState.activePlans[card.id];
-        const needsPlanSwitch = card.switchable && rule.plan && currentPlan && currentPlan !== rule.plan;
+        const foreignDeduction = opts.netForeign && rule.isForeign ? (appState.data?.meta?.foreignFeeRate ?? 1.5) : 0;
+        const displayRate = hasAmount ? item.effectiveRate : Math.max(0, (Number(rule.rate) || 0) - foreignDeduction);
 
         let capLine = "";
-        if (item.cap !== null) {
+        if (hasAmount && item.cap !== null) {
           const projectedUsed = Math.min(item.cap, item.usedBonus + item.bonusRewardActual);
           const pct = Math.min(100, (projectedUsed / item.cap) * 100);
           const barClass = pct >= 98 ? "danger" : pct >= 75 ? "warn" : "";
@@ -621,13 +645,13 @@
               ${item.foreignFee > 0 ? `<span style="color:var(--text-muted)">（已扣海外費 NT$${fmtNum(item.foreignFee, 0)}）</span>` : ""}
             </div>
           `;
-        } else if (item.foreignFee > 0) {
+        } else if (hasAmount && item.foreignFee > 0) {
           capLine = `<div class="cap-inline"><span>${escHtml(rule.note)}（已扣 1.5% 海外手續費 NT$${fmtNum(item.foreignFee, 0)}）</span></div>`;
         }
 
         const tags = [];
         if (rule.plan) {
-          tags.push(`<span class="tag ${needsPlanSwitch ? "amber" : "sky"}">${escHtml(rule.plan)}${needsPlanSwitch ? " 需切換" : ""}</span>`);
+          tags.push(`<span class="tag sky">${escHtml(rule.plan)}</span>`);
         }
         if (item.cap === null) {
           tags.push(`<span class="tag emerald">無上限</span>`);
@@ -641,9 +665,40 @@
           tags.push(`<span class="tag rose">資產門檻</span>`);
         }
         if (rule.minSpend > 0) {
-          tags.push(`<span class="tag ${item.meetsMinSpend ? "" : "rose"}">低消 $${fmtNum(rule.minSpend)}</span>`);
+          tags.push(`<span class="tag ${!hasAmount || item.meetsMinSpend ? "" : "rose"}">低消 $${fmtNum(rule.minSpend)}</span>`);
         }
         tags.push(`<span class="tag ${daysLeft <= 14 ? "rose" : ""}">至 ${escHtml(card.validTo.slice(5))}</span>`);
+
+        if (appState.finderView === "grid") {
+          return `
+            <article class="result-grid-card ${rank === 1 ? "rank-1" : ""}">
+              <div class="result-grid-head">
+                ${cardVisualHtml(card, "xs")}
+                <div style="min-width:0;flex:1;">
+                  <div class="result-title-row">
+                    <span class="rank-badge ${rank === 1 ? "crown" : ""}">${rank === 1 ? "👑 最推薦" : `#${rank}`}</span>
+                  </div>
+                  <div class="card-name" style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(card.name)}</div>
+                </div>
+              </div>
+              <div class="rule-label" style="margin:0;" title="${escHtml(rule.note)}">${escHtml(rule.label)}</div>
+              <div class="result-grid-metrics">
+                ${
+                  hasAmount
+                    ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}</strong>
+                       <span class="tabular brand-color" style="font-size:0.78rem;font-weight:700;">實質 ${displayRate.toFixed(2)}%</span>`
+                    : `<strong class="tabular emerald" style="font-size:1.1rem;">${displayRate.toFixed(1)}%</strong>
+                       <span style="font-size:0.72rem;color:var(--text-muted);">${escHtml(card.rewardType)}</span>`
+                }
+              </div>
+              <div class="tags-row">${tags.slice(0, 4).join("")}</div>
+              <div class="result-grid-actions">
+                <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
+                <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">官網申辦 ↗</a>
+              </div>
+            </article>
+          `;
+        }
 
         return `
           <article class="result-card ${rank === 1 ? "rank-1" : ""}">
@@ -658,11 +713,17 @@
                 <div class="tags-row">${tags.join("")}</div>
               </div>
               <div class="result-metrics">
-                <div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
-                  ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
-                </div>
-                <div class="effective-rate">實質 ${item.effectiveRate.toFixed(2)}%</div>
-                <div class="reward-unit">${escHtml(card.rewardType)} (${rule.rate}%)</div>
+                ${
+                  hasAmount
+                    ? `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
+                         ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
+                       </div>
+                       <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
+                       <div class="reward-unit">${escHtml(card.rewardType)} (${rule.rate}%)</div>`
+                    : `<div class="reward-amount">${displayRate.toFixed(1)}%</div>
+                       <div class="effective-rate">${opts.netForeign && rule.isForeign ? `淨回饋 (表定 ${rule.rate}%)` : `最高回饋率`}</div>
+                       <div class="reward-unit">${escHtml(card.rewardType)}</div>`
+                }
               </div>
               <div class="result-cta-col">
                 <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">官網申辦 ↗</a>
@@ -1243,15 +1304,18 @@
       .map(
         (ev, idx) => `
         <div class="fx-row">
-          <div>
-            <strong>${idx === 0 ? "👑 " : `#${idx + 1} `}${escHtml(ev.card.name)}</strong>
-            <div style="font-size:0.75rem;color:var(--text-muted);">${escHtml(ev.rule.label)}</div>
+          <div class="fx-row-left">
+            ${cardVisualHtml(ev.card, "xxs")}
+            <div class="fx-row-text">
+              <strong>${idx === 0 ? "👑 " : `#${idx + 1} `}${escHtml(ev.card.name)}</strong>
+              <div class="fx-row-sub" title="${escHtml(ev.rule.label)}">${escHtml(ev.rule.label)}</div>
+            </div>
           </div>
-          <div style="text-align:right;">
+          <div style="text-align:right;flex-shrink:0;">
             <div class="tabular ${ev.netReward >= 0 ? "emerald" : "danger-text"}" style="font-weight:800;">
               淨賺 ${ev.netReward >= 0 ? "+" : ""}NT$${fmtNum(ev.netReward, 0)}
             </div>
-            <div class="tabular" style="font-size:0.74rem;color:var(--gold);">淨回饋 ${ev.effectiveRate.toFixed(2)}%</div>
+            <div class="tabular" style="font-size:0.74rem;color:var(--brand);">淨回饋 ${ev.effectiveRate.toFixed(2)}%</div>
           </div>
         </div>
       `
@@ -1610,11 +1674,56 @@
     renderCompareDock();
   }
 
-  // ==================== 主題與事件綁定 ====================
+  // ==================== 主題（跟隨系統配置＋隨時手動切換）與事件綁定 ====================
+  function getSystemTheme() {
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
+  function applyTheme(theme, persist = false) {
+    const normalized = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", normalized);
+    const btn = $("#themeToggleBtn");
+    const icon = $("#themeIcon");
+    if (icon) icon.textContent = normalized === "dark" ? "☀" : "☾";
+    if (btn) {
+      btn.title = normalized === "dark" ? "目前深色模式，點擊切換純白模式" : "目前純白模式，點擊切換深色模式";
+      btn.setAttribute("aria-label", btn.title);
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.THEME, normalized);
+      } catch (_) {}
+    }
+  }
+
   function initTheme() {
-    const saved = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
-    document.documentElement.setAttribute("data-theme", saved);
-    $("#themeIcon").textContent = saved === "dark" ? "☀" : "☾";
+    let saved = null;
+    try {
+      saved = localStorage.getItem(STORAGE_KEYS.THEME);
+    } catch (_) {}
+
+    if (saved === "light" || saved === "dark") {
+      applyTheme(saved, false);
+    } else {
+      applyTheme(getSystemTheme(), false);
+    }
+
+    // 若使用者未手動固定主題，跟隨系統日夜切換
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      const onSystemChange = (e) => {
+        try {
+          const manual = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (manual !== "light" && manual !== "dark") {
+            applyTheme(e.matches ? "dark" : "light", false);
+          }
+        } catch (_) {}
+      };
+      if (mq.addEventListener) mq.addEventListener("change", onSystemChange);
+      else if (mq.addListener) mq.addListener(onSystemChange);
+    }
   }
 
   function switchTab(tabName) {
@@ -1631,13 +1740,12 @@
     });
     $("#brandHome").addEventListener("click", () => switchTab("finder"));
 
-    // 主題切換
+    // 主題切換（明確反轉當前實際主題並儲存）
     $("#themeToggleBtn").addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      const cur = document.documentElement.getAttribute("data-theme") || getSystemTheme();
       const next = cur === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem(STORAGE_KEYS.THEME, next);
-      $("#themeIcon").textContent = next === "dark" ? "☀" : "☾";
+      applyTheme(next, true);
+      showToast(next === "dark" ? "🌙 已切換為深色模式" : "☀️ 已切換為純白模式");
     });
 
     // 即時更新按鈕
@@ -1686,16 +1794,25 @@
       $(id).addEventListener("change", renderFinderResults);
     });
 
+    // 刷卡神算列表/網格切換
+    $$(".finder-view-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        appState.finderView = btn.dataset.finderView;
+        $$(".finder-view-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderFinderResults();
+      });
+    });
+
     $("#resetFiltersBtn").addEventListener("click", () => {
       $("#searchQuery").value = "";
       $("#clearSearchBtn").classList.add("hidden");
-      $("#spendAmount").value = "2000";
+      $("#spendAmount").value = "";
+      $$(".amt-preset").forEach((b) => b.classList.remove("active"));
       $("#filterNoReg").checked = false;
       $("#filterNoHighAsset").checked = false;
       $("#filterNoCap").checked = false;
       $("#filterNetForeign").checked = true;
       appState.scope = "all";
-      $$(".seg-btn[data-scope]").forEach((b) => b.classList.toggle("active", b.dataset.scope === "all"));
       renderScenarioChips();
       renderFinderResults();
     });

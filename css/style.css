@@ -4,6 +4,7 @@
 
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #f4f6f9;
   --bg-elev: #ffffff;
   --bg-card: #ffffff;
@@ -47,6 +48,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0c1118;
   --bg-elev: #131a24;
   --bg-card: #161f2c;
@@ -472,7 +474,8 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   height: 40px;
   align-items: center;
 }
-.toolbar-right .segmented-control { height: 34px; }
+.toolbar-right .segmented-control,
+.compact-seg { height: 32px; }
 
 .seg-btn {
   border: 0;
@@ -546,6 +549,55 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   gap: 8px;
 }
 
+/* 刷卡神算：卡面網格排列 */
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 10px;
+}
+
+.result-grid-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.result-grid-card:hover {
+  border-color: var(--brand-border);
+  box-shadow: var(--shadow-sm);
+}
+.result-grid-card.rank-1 {
+  border-color: var(--brand);
+  border-top: 3px solid var(--brand);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-soft) 45%, var(--bg-card)) 0%, var(--bg-card) 42%);
+}
+.result-grid-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.result-grid-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-input);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.result-grid-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 .upgrade-banner {
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
@@ -599,6 +651,11 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   flex-shrink: 0;
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
   border: 1px solid rgba(15, 23, 42, 0.08);
+}
+.card-face-wrap.xxs {
+  width: 64px;
+  height: 40px;
+  border-radius: 5px;
 }
 .card-face-wrap.xs {
   width: 84px;
@@ -1232,11 +1289,28 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   padding: 8px 10px;
   border-radius: 8px;
   background: var(--bg-input);
   border: 1px solid var(--border);
+}
+.fx-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.fx-row-text {
+  min-width: 0;
+}
+.fx-row-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .split-result {
   background: var(--bg-input);
