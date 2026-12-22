@@ -1564,3 +1564,262 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
     gap: 4px;
   }
 }
+
+/* =========================================================
+   進入 APP 啟動進場動畫（自動配合純白／深色主題）
+   ========================================================= */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elev);
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1), transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.44s;
+}
+
+.app-splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.045);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.splash-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  opacity: 0.22;
+}
+[data-theme="dark"] .splash-glow { opacity: 0.32; }
+
+.splash-glow.glow-blue {
+  width: 340px;
+  height: 340px;
+  top: calc(50% - 210px);
+  left: calc(50% - 240px);
+  background: radial-gradient(circle, #0070c9 0%, transparent 72%);
+  animation: splashFloatA 2.4s ease-in-out infinite alternate;
+}
+
+.splash-glow.glow-green {
+  width: 320px;
+  height: 320px;
+  bottom: calc(50% - 210px);
+  right: calc(50% - 230px);
+  background: radial-gradient(circle, #00a86b 0%, transparent 72%);
+  animation: splashFloatB 2.4s ease-in-out infinite alternate;
+}
+
+.splash-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+
+.splash-logo-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+
+.splash-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 28px;
+  border: 2px solid var(--brand);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-ring.ring-1 {
+  animation: splashPulseRing 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
+}
+
+.splash-ring.ring-2 {
+  border-color: var(--emerald);
+  animation: splashPulseRing 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.36s forwards;
+}
+
+.splash-icon-card {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 16px 38px rgba(0, 112, 201, 0.28), 0 4px 12px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transform: scale(0.72) translateY(12px);
+  opacity: 0;
+  animation: splashIconIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+}
+[data-theme="dark"] .splash-icon-card {
+  box-shadow: 0 18px 44px rgba(0, 112, 201, 0.36), 0 0 0 1px rgba(56, 189, 248, 0.22);
+}
+
+.splash-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.splash-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.42) 50%, transparent 78%);
+  transform: translateX(-140%);
+  animation: splashSheen 0.85s ease-out 0.38s forwards;
+}
+
+.splash-pulse-svg {
+  width: 176px;
+  height: 34px;
+  margin-bottom: 10px;
+  overflow: visible;
+}
+
+.splash-pulse-path {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: splashDrawPulse 0.78s cubic-bezier(0.4, 0, 0.2, 1) 0.24s forwards;
+}
+
+.splash-sparkle {
+  transform-origin: 164px 19px;
+  transform: scale(0);
+  opacity: 0;
+  animation: splashSparkPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.78s forwards;
+}
+
+.splash-brand-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: splashTextRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards;
+}
+.splash-brand-title span {
+  color: var(--brand);
+  margin-left: 3px;
+}
+
+.splash-tagline {
+  margin-top: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: splashTextRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
+}
+
+.splash-skip {
+  position: absolute;
+  bottom: 28px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  opacity: 0;
+  animation: splashFadeOnly 0.4s ease 0.65s forwards;
+}
+
+/* 主介面柔和錯落入場 */
+body.app-booting .topbar,
+body.app-booting .status-strip,
+body.app-booting .container {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+body.app-ready .topbar {
+  animation: appReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0s both;
+}
+body.app-ready .status-strip {
+  animation: appReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+}
+body.app-ready .container {
+  animation: appReveal 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+@keyframes splashIconIn {
+  0% { opacity: 0; transform: scale(0.72) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes splashPulseRing {
+  0% { opacity: 0.58; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.62); }
+}
+
+@keyframes splashSheen {
+  0% { transform: translateX(-140%); }
+  100% { transform: translateX(150%); }
+}
+
+@keyframes splashDrawPulse {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes splashSparkPop {
+  0% { opacity: 0; transform: scale(0) rotate(-35deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes splashTextRise {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashFadeOnly {
+  to { opacity: 0.72; }
+}
+
+@keyframes splashFloatA {
+  from { transform: translate(0, 0); }
+  to { transform: translate(16px, 12px); }
+}
+
+@keyframes splashFloatB {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-16px, -12px); }
+}
+
+@keyframes appReveal {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash,
+  .splash-icon-card,
+  .splash-ring,
+  .splash-sheen,
+  .splash-pulse-path,
+  .splash-sparkle,
+  .splash-brand-title,
+  .splash-tagline,
+  body.app-ready .topbar,
+  body.app-ready .status-strip,
+  body.app-ready .container {
+    animation: none !important;
+    transition-duration: 0.15s !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

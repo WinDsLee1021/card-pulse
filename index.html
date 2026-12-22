@@ -35,7 +35,53 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
-<body>
+<body class="app-booting">
+  <!-- 進入 APP 品牌啟動動畫（自動配合純白／深色主題，點擊可立即略過） -->
+  <div id="appSplash" class="app-splash" role="presentation">
+    <div class="splash-glow glow-blue" aria-hidden="true"></div>
+    <div class="splash-glow glow-green" aria-hidden="true"></div>
+
+    <div class="splash-stage">
+      <div class="splash-logo-wrap">
+        <span class="splash-ring ring-1" aria-hidden="true"></span>
+        <span class="splash-ring ring-2" aria-hidden="true"></span>
+        <div class="splash-icon-card">
+          <img src="./assets/icons/icon-192.png" alt="CardPulse 卡脈" class="splash-logo-img" />
+          <span class="splash-sheen" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <svg class="splash-pulse-svg" viewBox="0 0 180 34" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cpPulseGrad" x1="0" y1="17" x2="180" y2="17" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0070c9" stop-opacity="0.15" />
+            <stop offset="45%" stop-color="#0070c9" />
+            <stop offset="85%" stop-color="#00a86b" />
+            <stop offset="100%" stop-color="#f59e0b" />
+          </linearGradient>
+        </defs>
+        <path
+          class="splash-pulse-path"
+          d="M6 19 H56 L66 19 L73 12 L81 26 L91 5 L100 28 L108 16 L116 19 H158"
+          stroke="url(#cpPulseGrad)"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          class="splash-sparkle"
+          d="M164 11 L166.2 16.8 L172 19 L166.2 21.2 L164 27 L161.8 21.2 L156 19 L161.8 16.8 Z"
+          fill="#00a86b"
+        />
+      </svg>
+
+      <div class="splash-brand-title">CardPulse <span>卡脈</span></div>
+      <div class="splash-tagline">台灣信用卡即時優惠與刷卡精算</div>
+    </div>
+
+    <div class="splash-skip">輕觸任意處略過</div>
+  </div>
+
   <!-- 頂部導覽列（Money101 清爽白底無滑軌設計） -->
   <header class="topbar">
     <div class="topbar-inner">

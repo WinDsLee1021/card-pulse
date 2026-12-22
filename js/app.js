@@ -1861,12 +1861,61 @@
     });
   }
 
+  // ==================== 進入 APP 啟動進場動畫控制 ====================
+  function setupSplashScreen() {
+    const splash = $("#appSplash");
+    if (!splash) {
+      document.body.classList.remove("app-booting");
+      document.body.classList.add("app-ready");
+      return { finish: () => {} };
+    }
+
+    const startTime = performance.now();
+    const prefersReduced =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const minDuration = prefersReduced ? 180 : 1180;
+    let dismissed = false;
+
+    const dismissNow = () => {
+      if (dismissed) return;
+      dismissed = true;
+      splash.classList.add("is-leaving");
+      document.body.classList.remove("app-booting");
+      document.body.classList.add("app-ready");
+      setTimeout(() => {
+        splash.remove();
+      }, 480);
+    };
+
+    // 輕觸任意處可立即略過啟動動畫
+    splash.addEventListener("click", dismissNow, { once: true });
+
+    // 保險計時器：避免異常情況卡在啟動畫面
+    const failsafeTimer = setTimeout(dismissNow, 2600);
+
+    return {
+      finish: () => {
+        const elapsed = performance.now() - startTime;
+        const wait = Math.max(0, minDuration - elapsed);
+        setTimeout(() => {
+          clearTimeout(failsafeTimer);
+          dismissNow();
+        }, wait);
+      },
+    };
+  }
+
   // ==================== 啟動 ====================
   async function boot() {
     initTheme();
+    const splashCtrl = setupSplashScreen();
     bindEvents();
-    await loadInitialData();
-    renderAll();
+    try {
+      await loadInitialData();
+      renderAll();
+    } finally {
+      splashCtrl.finish();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", boot);
