@@ -781,6 +781,8 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 .tag.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
 .tag.rose { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
 .tag.sky { background: var(--sky-soft); color: var(--sky); border-color: transparent; }
+.tag.miles { background: rgba(124, 58, 237, 0.12); color: #7c3aed; border-color: transparent; }
+[data-theme="dark"] .tag.miles { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
 
 .result-metrics {
   text-align: right;
@@ -1487,6 +1489,25 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   .result-metrics { align-items: flex-start; text-align: left; }
   .result-cta-col { grid-column: 1 / -1; flex-direction: row; }
   .dir-row { grid-template-columns: 84px minmax(0, 1fr); }
+}
+
+/* 防止 iOS / 手機瀏覽器聚焦輸入文字與下拉選單時強制放大整個頁面 */
+@media (max-width: 820px), (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .input-box input,
+  .select-input,
+  .text-input {
+    font-size: 16px !important;
+  }
+  .input-box {
+    height: 44px;
+  }
+  .select-input,
+  .text-input {
+    height: 42px;
+  }
 }
 
 /* 手機介面：卡面網格明確呈現左右 2 欄配置 */

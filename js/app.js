@@ -508,7 +508,15 @@
   }
 
   // ==================== 真實實體卡面圖片 HTML ====================
-  const CONTAIN_FACE_IDS = new Set(["mega-esecond", "fubon-costco"]);
+  const CONTAIN_FACE_IDS = new Set([
+    "mega-esecond",
+    "fubon-costco",
+    "hsbc-travel-sig",
+    "hsbc-travel-light",
+    "esun-starlux",
+    "cathay-am",
+    "taishin-cx",
+  ]);
 
   function cardVisualHtml(card, size = "sm") {
     const shortName = card.name.replace(card.bank, "").trim() || card.name;
@@ -650,6 +658,9 @@
         }
 
         const tags = [];
+        if (rule.ntdPerMile) {
+          tags.push(`<span class="tag miles">🛫 NT$${rule.ntdPerMile}/哩</span>`);
+        }
         if (rule.plan) {
           tags.push(`<span class="tag sky">${escHtml(rule.plan)}</span>`);
         }
@@ -685,10 +696,22 @@
               <div class="result-grid-metrics">
                 ${
                   hasAmount
-                    ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}</strong>
-                       <span class="tabular brand-color" style="font-size:0.78rem;font-weight:700;">實質 ${displayRate.toFixed(2)}%</span>`
-                    : `<strong class="tabular emerald" style="font-size:1.1rem;">${displayRate.toFixed(1)}%</strong>
-                       <span style="font-size:0.72rem;color:var(--text-muted);">${escHtml(card.rewardType)}</span>`
+                    ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${
+                        rule.ntdPerMile
+                          ? `${fmtNum(Math.floor(parsedAmount / rule.ntdPerMile), 0)} 哩`
+                          : `${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}`
+                      }</strong>
+                       <span class="tabular brand-color" style="font-size:0.76rem;font-weight:700;">${
+                         rule.ntdPerMile
+                           ? `估 NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(1)}%)`
+                           : `實質 ${displayRate.toFixed(2)}%`
+                       }</span>`
+                    : `<strong class="tabular emerald" style="font-size:1.06rem;">${
+                        rule.ntdPerMile ? `NT$${rule.ntdPerMile}/哩` : `${displayRate.toFixed(1)}%`
+                      }</strong>
+                       <span style="font-size:0.72rem;color:var(--text-muted);">${
+                         rule.ntdPerMile ? `等效 ${displayRate.toFixed(1)}%` : escHtml(card.rewardType)
+                       }</span>`
                 }
               </div>
               <div class="tags-row">${tags.slice(0, 4).join("")}</div>
@@ -715,11 +738,19 @@
               <div class="result-metrics">
                 ${
                   hasAmount
-                    ? `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
-                         ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
-                       </div>
-                       <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
-                       <div class="reward-unit">${escHtml(card.rewardType)} (${rule.rate}%)</div>`
+                    ? rule.ntdPerMile
+                      ? `<div class="reward-amount">${fmtNum(Math.floor(parsedAmount / rule.ntdPerMile), 0)} 哩</div>
+                         <div class="effective-rate">估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(2)}%)</div>
+                         <div class="reward-unit">NT$${rule.ntdPerMile}/哩 ｜ 1哩≈$0.5</div>`
+                      : `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
+                           ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
+                         </div>
+                         <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
+                         <div class="reward-unit">${escHtml(card.rewardType)} (${rule.rate}%)</div>`
+                    : rule.ntdPerMile
+                    ? `<div class="reward-amount">NT$${rule.ntdPerMile}/哩</div>
+                       <div class="effective-rate">等效 ${displayRate.toFixed(1)}%${opts.netForeign && rule.isForeign ? " (扣海外費)" : ""}</div>
+                       <div class="reward-unit">${escHtml(card.rewardType)}</div>`
                     : `<div class="reward-amount">${displayRate.toFixed(1)}%</div>
                        <div class="effective-rate">${opts.netForeign && rule.isForeign ? `淨回饋 (表定 ${rule.rate}%)` : `最高回饋率`}</div>
                        <div class="reward-unit">${escHtml(card.rewardType)}</div>`
@@ -872,7 +903,7 @@
             <article class="dir-row">
               ${cardVisualHtml(card, "xs")}
               <div style="min-width:0;">
-                <div class="dir-row-title">${escHtml(card.name)} <span class="tag">${escHtml(card.rewardType)}</span></div>
+                <div class="dir-row-title">${escHtml(card.name)} ${card.isMilesCard ? '<span class="tag miles">🛫 哩程卡</span>' : ""} <span class="tag">${escHtml(card.rewardType)}</span></div>
                 <div class="dir-row-sub" title="${escHtml(card.tagline)}">${escHtml(card.tagline)}</div>
               </div>
               <div class="dir-rate-box">
@@ -907,6 +938,7 @@
                 <div style="min-width:0;flex:1;">
                   <div class="dir-row-title" style="font-size:0.86rem;">${escHtml(card.name)}</div>
                   <div class="tags-row">
+                    ${card.isMilesCard ? '<span class="tag miles">🛫 哩程</span>' : ""}
                     <span class="tag emerald">最高 ${maxRate}%</span>
                     <span class="tag ${days <= 14 ? "rose" : ""}">${days > 0 ? `剩 ${days} 天` : "屆期"}</span>
                   </div>

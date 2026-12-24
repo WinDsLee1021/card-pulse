@@ -1,6 +1,6 @@
 {
   "meta": {
-    "version": "2026.12.1",
+    "version": "2026.12.2",
     "lastUpdated": "2026-12-19T08:45:47+08:00",
     "source": "CardPulse 2026 台灣信用卡權益資料庫",
     "foreignFeeRate": 1.5
@@ -25,6 +25,11 @@
       "label": "日本旅遊 / 藥妝",
       "query": "日本旅遊",
       "icon": "🇯🇵"
+    },
+    {
+      "label": "哩程累積 / 機票",
+      "query": "哩程",
+      "icon": "🛫"
     },
     {
       "label": "餐廳 / 外送",
@@ -213,6 +218,32 @@
         "日本藥妝",
         "日本apple pay",
         "quicpay"
+      ]
+    },
+    {
+      "id": "miles",
+      "name": "哩程累積",
+      "keywords": [
+        "哩程",
+        "里程",
+        "累積哩程",
+        "累積里程",
+        "換機票",
+        "航空",
+        "機票",
+        "長榮",
+        "華航",
+        "星宇",
+        "國泰航空",
+        "亞洲萬里通",
+        "亞萬",
+        "商務艙",
+        "頭等艙",
+        "旅行積分",
+        "旅遊積分",
+        "飛航",
+        "里程卡",
+        "哩程卡"
       ]
     },
     {
@@ -2797,6 +2828,494 @@
         }
       ],
       "cardImage": "./assets/cards/esun-pi.webp"
+    },
+    {
+      "id": "hsbc-travel-sig",
+      "name": "滙豐 旅人御璽卡",
+      "bank": "滙豐銀行",
+      "network": "VISA",
+      "cardImage": "./assets/cards/hsbc-travel-sig.webp",
+      "gradient": "linear-gradient(135deg, #111827 0%, #1f2937 55%, #374151 100%)",
+      "accentColor": "#94a3b8",
+      "isMilesCard": true,
+      "tagline": "通用型哩程神卡首選！海外 NT$15/哩、國內 NT$18/哩，1:1 轉長榮/華航/亞萬等 15+ 家航空",
+      "rewardType": "旅遊積分(1:1換哩程)",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$2,500（剛性年費，附卡免年費）",
+      "feeWaiver": "需繳正卡年費 NT$2,500（首刷滿額贈 3,000 哩輕鬆回本）",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
+      "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
+      "newUserBonus": "新戶核卡 30 天內刷滿 NT$3,000 並繳年費贈 3,000 旅遊積分（可換 3,000 哩）",
+      "requirements": [
+        "旅遊積分效期 3 年，可 1:1 自由兌換華航、長榮、亞洲萬里通、新航、法航荷航等 15+ 航空與飯店"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "正卡年費 NT$2,500 不可減免，建議年刷 NT$15 萬以上再辦更划算。",
+        "免費機場接送（每年 2 次）與貴賓室（每年 2 次）需刷滿當次機票或團費門檻。"
+      ],
+      "rules": [
+        {
+          "id": "hsbc-ts-foreign",
+          "label": "海外消費・航空公司・旅遊（NT$15 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "海外",
+            "日本",
+            "韓國",
+            "機票",
+            "長榮",
+            "華航",
+            "星宇",
+            "國泰航空",
+            "agoda",
+            "booking",
+            "飯店"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 3.33,
+          "baseRate": 3.33,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 15,
+          "note": "海外消費 NT$15 = 1 旅遊積分無上限（1:1 轉長榮/華航/亞萬；以 1 哩 ≈ NT$0.5 估值約等效 3.33%）。"
+        },
+        {
+          "id": "hsbc-ts-domestic",
+          "label": "國內一般消費・保費（NT$18 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general",
+            "bills"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "保費",
+            "保險"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.78,
+          "baseRate": 2.78,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 18,
+          "note": "國內消費 NT$18 = 1 哩無上限，且無單一航空綁定限制（以 1 哩 ≈ NT$0.5 估值約等效 2.78%）。"
+        }
+      ]
+    },
+    {
+      "id": "esun-starlux",
+      "name": "玉山 星宇航空聯名世界卡",
+      "bank": "玉山銀行",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/esun-starlux.png",
+      "gradient": "linear-gradient(135deg, #1f2937 0%, #374151 50%, #78716c 100%)",
+      "accentColor": "#a3e635",
+      "isMilesCard": true,
+      "tagline": "星宇鐵粉必備！海外 NT$10/哩無上限、生日月海外實體翻倍最優 NT$5/哩、星宇購票 9 折起",
+      "rewardType": "星宇航空 COSMILE 哩程",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$6,000（首年繳年費贈高額首刷哩）",
+      "feeWaiver": "剛性年費 NT$6,000（核卡滿額贈最高 10,000 哩＋星宇機票優惠）",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+      "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/co-branded-card/starlux-card",
+      "registerUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/discount/shops",
+      "newUserBonus": "核卡繳年費並完成指定刷卡門檻享最高 10,000 COSMILE 哩程",
+      "requirements": [
+        "星宇航空官網購票與機上免稅品享專屬折扣與優先報到禮遇"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "生日當月海外實體 2 倍哩程（NT$5/哩）有當月加碼上限（每戶最高 10,000 哩）。",
+        "星宇 COSMILE 哩程僅能兌換星宇航空及合作夥伴航線（如阿拉斯加航空）。"
+      ],
+      "rules": [
+        {
+          "id": "starlux-foreign",
+          "label": "海外消費・星宇航空購票（NT$10 = 1 哩，生日月最優 NT$5/哩）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "星宇",
+            "機票",
+            "航空",
+            "海外",
+            "日本",
+            "韓國",
+            "美國"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 5.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 10,
+          "note": "海外一般消費 NT$10 = 1 哩無上限（生日月海外實體翻倍最優 NT$5/哩；以 1 哩 ≈ NT$0.5 估值約等效 5.0%）。"
+        },
+        {
+          "id": "starlux-domestic",
+          "label": "國內一般消費（NT$20 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "星宇"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 20,
+          "note": "國內一般消費 NT$20 = 1 COSMILE 哩程無上限（估值約等效 2.5%）。"
+        }
+      ]
+    },
+    {
+      "id": "cathay-am",
+      "name": "國泰世華 亞洲萬里通聯名鈦商卡",
+      "bank": "國泰世華",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/cathay-am.webp",
+      "gradient": "linear-gradient(135deg, #78716c 0%, #a8a29e 50%, #d6d3d1 100%)",
+      "accentColor": "#eab308",
+      "isMilesCard": true,
+      "tagline": "CP 值最高亞萬神卡！年費僅 NT$1,800，哩程加速器（網購/海外/交通）NT$10/哩、生日月 NT$5/哩",
+      "rewardType": "亞洲萬里通里數",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$1,800（首年繳年費贈首刷里數）",
+      "feeWaiver": "正卡年費 NT$1,800（年費親民且享與世界卡同級 10 元/里加速器！）",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/asiamiles/",
+      "officialUrl": "https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/asiamiles/",
+      "registerUrl": "https://www.cathaybk.com.tw/cathaybk/personal/event/overview/credit-card/",
+      "newUserBonus": "新戶核卡 60 日內刷滿額贈最高 3,000~5,000 亞洲萬里通里數",
+      "requirements": [
+        "需成為國泰航空「國泰」會員以自動入帳亞洲萬里通里數"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "生日當月哩程加速器 NT$5/里須登錄且有當月加速上限。",
+        "亞洲萬里通里數只要每 18 個月有一次入帳或兌換活動即可永久展延不過期！"
+      ],
+      "rules": [
+        {
+          "id": "am-accel",
+          "label": "哩程加速器｜海外・網購・旅遊・高鐵（NT$10 = 1 里，生日月 NT$5/里）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "ecommerce",
+            "transport"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "亞萬",
+            "亞洲萬里通",
+            "國泰航空",
+            "海外",
+            "日本",
+            "蝦皮",
+            "momo",
+            "klook",
+            "kkday",
+            "高鐵",
+            "機票"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 2.0,
+          "bonusRate": 3.0,
+          "bonusCap": 5000,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 10,
+          "note": "指定哩程加速器通路享 NT$10 = 1 里（估值約等效 5.0%），國內台幣消費也適用免海外費！"
+        },
+        {
+          "id": "am-general",
+          "label": "國內一般消費（NT$25 = 1 里，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "亞萬"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 25,
+          "note": "國內一般消費 NT$25 = 1 亞洲萬里通里數無上限（估值約等效 2.0%）。"
+        }
+      ]
+    },
+    {
+      "id": "taishin-cx",
+      "name": "台新 國泰航空翱翔鈦金卡",
+      "bank": "台新銀行",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/taishin-cx.webp",
+      "gradient": "linear-gradient(135deg, #06283d 0%, #0d4c5c 52%, #0f766e 100%)",
+      "accentColor": "#2dd4bf",
+      "isMilesCard": true,
+      "tagline": "越飛越有哩王者！國泰航空官網購票最優 NT$5/哩、海外消費 NT$15/哩、享免費貴賓室與優先登機",
+      "rewardType": "亞洲萬里通里數",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$2,400（附卡免年費）",
+      "feeWaiver": "需繳正卡年費 NT$2,400（續卡亦贈續卡禮里數）",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/",
+      "officialUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/",
+      "registerUrl": "https://www.taishinbank.com.tw/TSB/personal/credit/discount/",
+      "newUserBonus": "新戶核卡繳年費並刷滿門檻贈最高 3,000~5,000 亞洲萬里通里數",
+      "requirements": [
+        "需設定台新帳戶（含 Richart）自動扣繳信用卡費享最優累哩比例"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "越飛越有哩（最優 NT$5/哩）需符合國泰航空航班搭乘與官網購票條件。",
+        "未設定台新帳戶自動扣繳，累哩比例將調降。"
+      ],
+      "rules": [
+        {
+          "id": "tscx-flight",
+          "label": "國泰航空官網購票・越飛越有哩（最優 NT$5 = 1 里）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel"
+          ],
+          "merchants": [
+            "國泰航空",
+            "機票",
+            "航空",
+            "哩程",
+            "里程",
+            "亞萬"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 10.0,
+          "baseRate": 2.0,
+          "bonusRate": 8.0,
+          "bonusCap": 5000,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 5,
+          "note": "國泰航空官網購票搭配越飛越有哩最優享 NT$5 = 1 里（估值約等效 10.0%！）。"
+        },
+        {
+          "id": "tscx-foreign",
+          "label": "海外消費（綁自扣 NT$15 = 1 里）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "海外",
+            "日本",
+            "韓國",
+            "歐洲",
+            "美國"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 3.33,
+          "baseRate": 3.33,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 15,
+          "note": "設定台新自扣，海外消費享 NT$15 = 1 亞洲萬里通里數無上限（估值約等效 3.33%）。"
+        },
+        {
+          "id": "tscx-domestic",
+          "label": "國內一般消費（NT$25 = 1 里）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "rate": 2.0,
+          "baseRate": 2.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 25,
+          "note": "國內一般消費 NT$25 = 1 里無上限。"
+        }
+      ]
+    },
+    {
+      "id": "hsbc-travel-light",
+      "name": "滙豐 旅人輕旅卡",
+      "bank": "滙豐銀行",
+      "network": "VISA",
+      "cardImage": "./assets/cards/hsbc-travel-light.webp",
+      "gradient": "linear-gradient(135deg, #0f172a 0%, #1e3a5f 55%, #0284c7 100%)",
+      "accentColor": "#38bdf8",
+      "isMilesCard": true,
+      "tagline": "小資免年費入門哩程神卡！國內外 NT$20/哩無上限，免年費也能 1:1 轉長榮/華航/亞萬等 15+ 航空",
+      "rewardType": "旅遊積分(1:1換哩程)",
+      "pointValue": 0.5,
+      "annualFee": "首年免年費；次年 NT$2,000",
+      "feeWaiver": "電子帳單並年刷滿 NT$8 萬或任刷 12 次即享免年費！",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
+      "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
+      "newUserBonus": "新戶首刷達標享最高 1,000~2,000 旅遊積分（免年費輕鬆入手哩程）",
+      "requirements": [
+        "申辦電子帳單並達成年刷 12 筆即可輕鬆免年費"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "相較旅人御璽卡沒有免費機場接送與貴賓室，但勝在幾乎零年費門檻就能穩定養哩程！"
+      ],
+      "rules": [
+        {
+          "id": "hsbc-tl-all",
+          "label": "國內外一般消費・保費（NT$20 = 1 哩，免年費無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "general",
+            "bills"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "長榮",
+            "華航",
+            "亞萬",
+            "機票",
+            "保費"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 20,
+          "note": "免年費門檻即可享國內外 NT$20 = 1 哩無上限，可 1:1 轉 15+ 家航空（估值約等效 2.5%）。"
+        }
+      ]
     }
   ],
   "registrations": [
