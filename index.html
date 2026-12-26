@@ -2,10 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0c1118" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" id="themeColorMeta" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -25,6 +24,8 @@
           ? saved
           : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         document.documentElement.setAttribute("data-theme", theme);
+        var metaTheme = document.getElementById("themeColorMeta");
+        if (metaTheme) metaTheme.setAttribute("content", theme === "dark" ? "#0c1118" : "#ffffff");
       } catch (e) {
         document.documentElement.setAttribute("data-theme", "light");
       }
@@ -37,7 +38,7 @@
 </head>
 <body class="app-booting">
   <!-- 進入 APP 品牌啟動動畫（自動配合純白／深色主題，點擊可立即略過） -->
-  <div id="appSplash" class="app-splash" role="presentation">
+  <div id="appSplash" class="app-splash" role="presentation" tabindex="0" aria-label="CardPulse 啟動畫面，點擊或按任意鍵略過">
     <div class="splash-glow glow-blue" aria-hidden="true"></div>
     <div class="splash-glow glow-green" aria-hidden="true"></div>
 
@@ -290,7 +291,7 @@
       </div>
     </section>
 
-    <!-- ===================== 分頁 5：實用工具箱 ===================== -->
+    <!-- ===================== 分頁 4：實用工具箱 ===================== -->
     <section class="tab-panel" id="tab-tools">
       <div class="tools-grid">
         <div class="tool-card">
@@ -386,7 +387,6 @@
         <button class="icon-btn" data-close-modal="addCardModal">✕</button>
       </div>
       <form class="modal-body form-stack" id="addCardForm">
-        <input type="hidden" id="editCardId" />
         <div class="form-row-2">
           <div class="input-group">
             <label for="fCardName">卡片名稱 *</label>
@@ -444,7 +444,8 @@
               <option value="travel">海外旅遊</option>
               <option value="transport">交通加油</option>
               <option value="digital">數位娛樂</option>
-              <option value="bills">繳費保費</option>
+              <option value="bills">繳費（水電電信）</option>
+              <option value="insurance">保費保險</option>
               <option value="general">一般消費</option>
             </select>
           </div>

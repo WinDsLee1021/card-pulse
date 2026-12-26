@@ -2,9 +2,34 @@
 
 本文件記錄「CardPulse 卡脈（台灣信用卡即時優惠比較與刷卡神算程式）」的所有功能建置、視覺改版、錯誤修正與線上發布歷程。
 
-- **專案路徑**：`C:\Users\李念臻\OneDrive\桌面\Antigravity\card-pulse`
+- **專案路徑**：`card-pulse/`
 - **公開網站**：https://windslee1021.github.io/card-pulse/
 - **GitHub 倉庫**：https://github.com/WinDsLee1021/card-pulse
+
+---
+
+## [v2.3] — 2026-12-26
+
+### 全系統深度測試與全方位修復（引擎精算、官方連結、安全強化、手機 RWD 與無障礙）
+- **刷卡神算匹配與排序引擎重構**（`data/cards.json`、`js/app.js`）：
+  - 導入共用資料合約欄位：`strictMerchantOnly`、`foreignFeeWaived`、`capMode`（`bonus` / `total` / `extra`）、`applicableCountries`。
+  - 重構 `evaluateAllCards()` 為「精準度分層（精準特店／支付 > 分類 > 一般兜底）＋ 同層淨回饋排序」，徹底解決好市多、高鐵、Uber Eats、全聯、PayPay、街口、Apple Pay、星宇／長榮／華航、水電費等高頻情境誤配問題。
+  - 淨化分類關鍵字並拆分 `bills`（繳費水電）與新增 `insurance`（保費保險）分類；新增查無專屬加碼時之 `.fallback-notice` 兜底提示條。
+- **回饋上限精算、海外手續費特例與實用工具修復**（`data/cards.json`、`js/app.js`）：
+  - 修正滙豐 Live+（亞洲餐飲額外 1% 上限 200／三大通路 +3% 上限 888）與滙豐匯鑽卡（總回饋 3% 上限 2,000）封頂試算誤差，並拆分國泰 CUBE 趣旅行、國泰亞萬加速器、富邦 Costco 線上／加油、滙豐旅人輕旅卡之境內／海外混合規則。
+  - 玉山熊本熊卡日本消費加上 `foreignFeeWaived: true` 免誤扣 1.5% 海外費；修正哩程卡封頂後「預估哩數」與「台幣估值」一致顯示。
+  - 海外刷卡計算機啟用 `foreignOnly` 與國家過濾（排除境內機票與跨區誤列）；大額拆單建議器移除前 6 名截斷限制，正確算出 LINE Pay／餐廳等大額跨卡拆刷組合。
+- **官方外部連結與靜態資源修復**（`data/cards.json`、`js/app.js`、`manifest.webmanifest`、`README.md`、`CHANGELOG.md`、`start.bat`）：
+  - 全面修復 10 張卡失效／錯誤重導之銀行官方與登錄連結（玉山熊本熊、滙豐匯鑽／旅人御璽、國泰亞萬、兆豐 e 秒刷、聯邦吉鶴／賴點、星展 eco、永豐 55688／DAWHO），34 個唯一 URL 實測 0 處 404／錯誤頁。
+  - `CONTAIN_FACE_IDS` 補齊 `fubon-j`、`esun-kumamon`、`sinopac-daway`、`hsbc-liveplus` 4 張直式卡面（共 11 張），完整呈現不裁切。
+  - `manifest.webmanifest` 拆分 192／512 為獨立 `any` 與 `maskable` 條目並同步 `theme_color`；更新 `README.md` 卡數為 22 張；移除 `CHANGELOG.md` 本機絕對路徑；`start.bat` 轉為 CRLF 並補上 `py -3` 自動備援。
+- **手機 RWD 破版、WCAG AA 對比度與無障礙修復**（`css/style.css`、`index.html`、`js/app.js`）：
+  - 全面修復手機（390×844）實用工具水平溢位、卡片詳情彈窗右欄擠壓（`.detail-modal-grid`）、新增自訂卡多欄表單溢位與 3 卡並排 PK 比較表格折字（`.compare-table-wrap`）。
+  - 亮／深雙模式主按鈕、選中分頁、橘色 CTA、狀態標籤與提示字對比度全面提升至 WCAG AA（≥ 4.5:1）；修復 `prefers-reduced-motion: reduce` 啟動畫面退場與殘影問題。
+  - 補齊 `Esc` 關閉彈窗、鍵盤操作、移除 `maximum-scale=1.0` 恢復無障礙雙指縮放、主題切換同步更新 `theme-color`，並清理已移除之「我的錢包」殘留死碼與無用 CSS。
+- **安全性、後端穩健性與登錄／`.ics` 邊界修復**（`server.py`、`js/app.js`）：
+  - 前端新增 `safeHttpUrl()` 白名單擋 `javascript:` XSS、補齊 `escHtml()`、靜態同步保留自訂卡並鎖定重複點擊；登錄勾選改依月／季／日週期鍵，並修復 `.ics` 匯出當日開放前跳月、月底溢位、過期季順延、分鐘跨小時進位、RFC 5545 `DTSTAMP`/`VTIMEZONE`/`RRULE` 與跳脫。
+  - 後端 `server.py` 新增 SSRF／`file://`／重導向內網 IP 防護、Localhost CSRF `Origin`/`Referer`/`Content-Type` 驗證、畸形 JSON 回 400／超限 2MB 回 413、未知 `/api/*` 回 404 JSON、敏感檔案與目錄列表回 403、多執行緒寫檔 `RLock`＋獨立暫存檔原子取代，以及匯率同步失敗時保留既有即時快取。
 
 ---
 
@@ -98,6 +123,6 @@
 ## [v1.0] — 2026-12-19
 
 ### 初版架構建立
-- 建立專案於 `C:\Users\李念臻\OneDrive\桌面\Antigravity\card-pulse`。
+- 建立專案於 `card-pulse/`。
 - 建置 2026 台灣 17 張熱門信用卡規則資料庫（含消費同義詞搜尋引擎、分段基礎＋加碼上限精算、海外 1.5% 手續費扣除、必搶限量登錄清單與 `.ics` 行事曆匯出、卡片並排 PK 比較、海外刷卡淨回饋計算機、大額刷卡拆單建議）。
 - 開發零依賴 Python 3 即時同步後端（`server.py`）與一鍵啟動腳本（`start.bat`），支援即時抓取台灣信用卡新聞 RSS 與最新匯率。

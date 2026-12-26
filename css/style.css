@@ -15,24 +15,26 @@
 
   --text: #16202a;
   --text-secondary: #4a5568;
-  --text-muted: #718096;
+  --text-muted: #5a6778;
 
   /* Money101 經典清爽金融藍 + 翠綠回饋 + 醒目申辦橘/藍 */
   --brand: #0070c9;
   --brand-hover: #005aa3;
   --brand-soft: #eaf4fc;
   --brand-border: #b6d8f5;
+  --gold-border: var(--brand-border);
 
-  --cta: #ff6b00;
-  --cta-hover: #e55e00;
+  --cta: #c84100;
+  --cta-hover: #a83500;
 
-  --emerald: #009a63;
+  --emerald: #047857;
   --emerald-soft: #e6f7f0;
   --amber: #d97706;
+  --amber-text: #92400e;
   --amber-soft: #fef3c7;
-  --rose: #e11d48;
+  --rose: #be123c;
   --rose-soft: #ffe4e8;
-  --sky: #0284c7;
+  --sky: #0369a1;
   --sky-soft: #e0f2fe;
 
   --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
@@ -59,19 +61,21 @@
 
   --text: #f1f5f9;
   --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: #8b9bb4;
 
   --brand: #38bdf8;
   --brand-hover: #0ea5e9;
   --brand-soft: rgba(56, 189, 248, 0.14);
   --brand-border: rgba(56, 189, 248, 0.38);
+  --gold-border: var(--brand-border);
 
-  --cta: #f97316;
-  --cta-hover: #ea580c;
+  --cta: #c84100;
+  --cta-hover: #a83500;
 
   --emerald: #10b981;
   --emerald-soft: rgba(16, 185, 129, 0.15);
   --amber: #f59e0b;
+  --amber-text: #fbbf24;
   --amber-soft: rgba(245, 158, 11, 0.15);
   --rose: #fb7185;
   --rose-soft: rgba(244, 63, 94, 0.15);
@@ -200,6 +204,10 @@ html, body {
   background: var(--brand);
   color: #ffffff;
 }
+[data-theme="dark"] .nav-btn.active {
+  background: #0070c9;
+  color: #ffffff;
+}
 .nav-btn.active .nav-badge {
   background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
@@ -216,7 +224,7 @@ html, body {
 }
 .nav-badge.warn {
   background: var(--amber-soft);
-  color: var(--amber);
+  color: var(--amber-text);
 }
 
 .topbar-actions {
@@ -242,6 +250,7 @@ html, body {
   transition: all 0.15s ease;
 }
 .sync-pill:hover { background: var(--brand); color: #ffffff; border-color: var(--brand); }
+[data-theme="dark"] .sync-pill:hover { background: #0070c9; border-color: #0070c9; color: #ffffff; }
 .sync-pill.syncing { opacity: 0.75; pointer-events: none; }
 .sync-dot {
   width: 7px;
@@ -432,6 +441,11 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   border-color: var(--brand);
   color: #ffffff;
 }
+[data-theme="dark"] .scenario-pill.active {
+  background: #0070c9;
+  border-color: #0070c9;
+  color: #ffffff;
+}
 
 .filter-bar {
   display: flex;
@@ -598,18 +612,24 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   gap: 6px;
 }
 
-.upgrade-banner {
-  background: var(--brand-soft);
+/* 查無專屬加碼通路時的一般消費兜底提示 */
+.fallback-notice {
+  background: var(--sky-soft);
   border: 1px solid var(--brand-border);
   border-radius: var(--radius-sm);
-  padding: 10px 14px;
+  padding: 9px 13px;
   margin-bottom: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 0.84rem;
+  gap: 8px;
+  line-height: 1.45;
+}
+[data-theme="dark"] .fallback-notice {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.34);
 }
 
 /* 緊湊單卡橫向列（每張高約 82~94px，單屏看 5~7 張！） */
@@ -690,20 +710,6 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   transform: scale(1.03);
 }
 
-.owned-dot {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  background: rgba(0, 154, 99, 0.92);
-  color: #ffffff;
-  font-size: 0.6rem;
-  font-weight: 800;
-  padding: 1px 5px;
-  border-radius: 999px;
-  line-height: 1.3;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-}
-
 /* Fallback 漸層小卡（供使用者新增自訂卡無圖片時使用） */
 .card-face-fallback {
   width: 100%;
@@ -778,7 +784,7 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 }
 .tag.emerald { background: var(--emerald-soft); color: var(--emerald); border-color: transparent; }
 .tag.gold { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
-.tag.amber { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+.tag.amber { background: var(--amber-soft); color: var(--amber-text); border-color: transparent; }
 .tag.rose { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
 .tag.sky { background: var(--sky-soft); color: var(--sky); border-color: transparent; }
 .tag.miles { background: rgba(124, 58, 237, 0.12); color: #7c3aed; border-color: transparent; }
@@ -815,11 +821,6 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   flex-direction: column;
   gap: 5px;
   align-items: stretch;
-}
-.result-sub-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
 }
 
 /* 精簡單行上限提醒條 */
@@ -955,6 +956,15 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   color: #ffffff;
 }
 .btn-primary:hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+[data-theme="dark"] .btn-primary {
+  border-color: #0070c9;
+  background: #0070c9;
+  color: #ffffff;
+}
+[data-theme="dark"] .btn-primary:hover {
+  border-color: #0369a1;
+  background: #0369a1;
+}
 
 .btn-cta {
   border: 1px solid var(--cta);
@@ -992,13 +1002,16 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   font-family: inherit;
   font-size: 0.82rem;
   outline: none;
+  min-width: 0;
+  max-width: 100%;
 }
+.text-input { width: 100%; }
 .select-input:focus, .text-input:focus {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 .select-input.full { width: 100%; }
-.input-group { display: flex; flex-direction: column; gap: 4px; }
+.input-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .input-group label { font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); }
 
 /* ===================== 熱門卡別：精簡列表（預設） + 精簡 4 欄格線 ===================== */
@@ -1119,102 +1132,12 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   border-top: 1px solid var(--border);
 }
 
-/* ===================== 我的錢包 ===================== */
-.wallet-hero-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.kpi-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.kpi-card.highlight { border-color: var(--brand-border); background: var(--brand-soft); }
-.kpi-label { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; }
-.kpi-value { font-size: 1.32rem; font-weight: 800; }
-.kpi-sub { font-size: 0.7rem; color: var(--text-secondary); }
-
-.wallet-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-.wallet-card-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 13px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
+/* ===================== 卡片詳情提示區塊 ===================== */
 .cap-bar-wrap {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 7px 10px;
-}
-.cap-bar-meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-  gap: 6px;
-}
-
-.wallet-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-  gap: 8px;
-}
-.picker-pill {
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  border-radius: 9px;
-  padding: 8px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.14s ease;
-}
-.picker-pill:hover { border-color: var(--brand); }
-.picker-pill.owned {
-  background: var(--brand-soft);
-  border-color: var(--brand);
-}
-.picker-pill strong { font-size: 0.8rem; display: block; }
-.picker-pill small { font-size: 0.68rem; color: var(--text-muted); }
-
-.logs-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-.logs-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8rem;
-}
-.logs-table th, .logs-table td {
-  padding: 9px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
-}
-.logs-table th {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  background: var(--bg-input);
 }
 
 /* ===================== 登錄與期限日曆 ===================== */
@@ -1263,13 +1186,13 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   color: var(--emerald);
   white-space: nowrap;
 }
-.days-badge.soon { background: var(--amber-soft); color: var(--amber); }
+.days-badge.soon { background: var(--amber-soft); color: var(--amber-text); }
 .days-badge.urgent { background: var(--rose-soft); color: var(--rose); }
 
 /* ===================== 實用工具箱 ===================== */
 .tools-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
 }
 .tool-card {
@@ -1280,9 +1203,10 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
-.tool-card.full-span { grid-column: 1 / -1; }
-.tool-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool-form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .fx-summary {
   background: var(--brand-soft);
   border: 1px solid var(--brand-border);
@@ -1328,10 +1252,6 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   border-radius: 9px;
   padding: 12px;
 }
-.sync-config-grid { display: flex; flex-direction: column; gap: 10px; }
-.inline-action { display: flex; gap: 8px; flex-wrap: wrap; }
-.inline-action .text-input { flex: 1; min-width: 240px; }
-.backup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ===================== 浮動 PK 列 & Modal ===================== */
 .compare-dock {
@@ -1403,13 +1323,21 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
 .form-stack { display: flex; flex-direction: column; gap: 10px; }
-.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .divider { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+
+.detail-modal-grid {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.detail-modal-grid > * { min-width: 0; }
 
 .dir-meta-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -1419,13 +1347,29 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 }
 .dir-meta-grid span { color: var(--text-muted); display: block; }
 
+.compare-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .compare-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .compare-table th, .compare-table td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
-.compare-table th { width: 130px; color: var(--text-muted); background: var(--bg-input); font-weight: 700; }
+.compare-table th {
+  color: var(--text-muted);
+  background: var(--bg-input);
+  font-weight: 700;
+  text-align: left;
+}
+.compare-table tbody th,
+.compare-table thead th:first-child {
+  width: 130px;
+  min-width: 96px;
+  white-space: nowrap;
+}
 
 .detail-rules-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
 .detail-rule-box {
@@ -1477,9 +1421,18 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   .finder-layout { grid-template-columns: 1fr; }
   .sidebar-column { position: static; }
   .calendar-two-col, .tools-grid { grid-template-columns: 1fr; }
-  .wallet-hero-grid { grid-template-columns: repeat(2, 1fr); }
   .dir-row { grid-template-columns: 90px minmax(0, 1fr) 90px auto; }
   .dir-row-expiry { display: none; }
+}
+
+@media (max-width: 720px) {
+  .detail-modal-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .detail-modal-grid .card-face-wrap.lg {
+    margin: 0 auto;
+  }
 }
 
 @media (max-width: 820px) {
@@ -1583,6 +1536,16 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
+  }
+
+  .tool-form-row,
+  .form-row-2,
+  .form-row-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-table td {
+    min-width: 148px;
   }
 }
 
@@ -1754,10 +1717,14 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
 .splash-skip {
   position: absolute;
   bottom: 28px;
-  font-size: 0.74rem;
-  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
   opacity: 0;
   animation: splashFadeOnly 0.4s ease 0.65s forwards;
+}
+[data-theme="dark"] .splash-skip {
+  color: #cbd5e1;
 }
 
 /* 主介面柔和錯落入場 */
@@ -1808,7 +1775,7 @@ body.app-ready .container {
 }
 
 @keyframes splashFadeOnly {
-  to { opacity: 0.72; }
+  to { opacity: 0.88; }
 }
 
 @keyframes splashFloatA {
@@ -1827,19 +1794,34 @@ body.app-ready .container {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-splash,
-  .splash-icon-card,
+  .app-splash {
+    transition-duration: 0.15s !important;
+    transform: none !important;
+  }
+  .app-splash.is-leaving {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transform: none !important;
+  }
   .splash-ring,
   .splash-sheen,
-  .splash-pulse-path,
+  .splash-glow {
+    animation: none !important;
+    display: none !important;
+  }
+  .splash-pulse-path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .splash-icon-card,
   .splash-sparkle,
   .splash-brand-title,
   .splash-tagline,
+  .splash-skip,
   body.app-ready .topbar,
   body.app-ready .status-strip,
   body.app-ready .container {
     animation: none !important;
-    transition-duration: 0.15s !important;
     opacity: 1 !important;
     transform: none !important;
   }

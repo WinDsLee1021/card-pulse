@@ -1,7 +1,7 @@
 {
   "meta": {
-    "version": "2026.12.2",
-    "lastUpdated": "2026-12-19T08:45:47+08:00",
+    "version": "2026.12.3",
+    "lastUpdated": "2026-12-26T09:15:00+08:00",
     "source": "CardPulse 2026 台灣信用卡權益資料庫",
     "foreignFeeRate": 1.5
   },
@@ -216,7 +216,6 @@
         "paypay",
         "日本超商",
         "日本藥妝",
-        "日本apple pay",
         "quicpay"
       ]
     },
@@ -292,7 +291,8 @@
         "中油",
         "台塑",
         "全國加油",
-        "uber",
+        "uber搭車",
+        "uber叫車",
         "55688",
         "台灣大車隊",
         "yoxi",
@@ -334,10 +334,11 @@
     },
     {
       "id": "bills",
-      "name": "繳費保費",
+      "name": "繳費水電",
       "keywords": [
         "繳費",
         "水電",
+        "水電費",
         "電費",
         "水費",
         "瓦斯",
@@ -345,11 +346,22 @@
         "中華電信",
         "台灣大哥大",
         "遠傳",
-        "保費",
-        "保險",
         "稅",
         "學費",
         "健保"
+      ]
+    },
+    {
+      "id": "insurance",
+      "name": "保費保險",
+      "keywords": [
+        "保費",
+        "保險",
+        "壽險",
+        "產險",
+        "旅平險",
+        "醫療險",
+        "繳保費"
       ]
     },
     {
@@ -494,19 +506,21 @@
           "note": "Level 2 享 3% 小樹點無上限（Level 3 享 3.3%）；國內實體餐廳與外送雙雄皆適用。"
         },
         {
-          "id": "cube-travel",
-          "label": "趣旅行｜海外消費・航空訂房・高鐵 Uber",
+          "id": "cube-travel-foreign",
+          "label": "趣旅行｜海外實體・外幣消費・航空訂房",
           "plan": "趣旅行",
           "categories": [
             "travel",
-            "japan",
-            "transport"
+            "japan"
           ],
           "merchants": [
             "海外",
             "日本",
             "韓國",
             "泰國",
+            "歐洲",
+            "美國",
+            "新加坡",
             "機票",
             "華航",
             "長榮",
@@ -515,13 +529,8 @@
             "booking",
             "klook",
             "kkday",
-            "高鐵",
-            "uber",
-            "台灣大車隊",
-            "55688",
             "飯店",
-            "免稅店",
-            "apple pay"
+            "免稅店"
           ],
           "paymentMethods": [
             "實體卡",
@@ -536,7 +545,39 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "海外實體與外幣線上皆享 3% 無上限（刷高鐵/Uber 屬台幣交易不收 1.5% 海外手續費）。"
+          "note": "Level 2 享海外實體與外幣線上 3% 無上限（Level 3 享 3.3%）；消費當日需切換至「趣旅行」。"
+        },
+        {
+          "id": "cube-travel-domestic",
+          "label": "趣旅行｜國內高鐵・Uber叫車・國內旅遊（免海外費）",
+          "plan": "趣旅行",
+          "categories": [
+            "transport"
+          ],
+          "merchants": [
+            "高鐵",
+            "台灣高鐵",
+            "uber搭車",
+            "uber叫車",
+            "台灣大車隊",
+            "55688",
+            "yoxi",
+            "旅行社"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 3.0,
+          "baseRate": 3.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "Level 2 享 3% 無上限（Level 3 享 3.3%）；刷高鐵、Uber 叫車、台灣大車隊屬台幣交易不收 1.5% 海外手續費。"
         },
         {
           "id": "cube-select",
@@ -710,7 +751,8 @@
             "台鐵",
             "中油",
             "全國加油",
-            "uber",
+            "uber搭車",
+            "uber叫車",
             "台灣大車隊",
             "55688",
             "停車",
@@ -955,7 +997,8 @@
             "台北101",
             "高鐵",
             "中油",
-            "uber",
+            "uber搭車",
+            "uber叫車",
             "屈臣氏",
             "康是美",
             "星巴克"
@@ -1101,8 +1144,8 @@
       "feeWaiver": "電子帳單免年費，或年刷 NT$6 萬 / 6 次",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://card.ubot.com.tw/ECARD/ACTIVITY/202207JIHO/index.htm",
-      "officialUrl": "https://card.ubot.com.tw/",
+      "applyUrl": "https://activity.ubot.com.tw/2027JiHoCard/index.htm",
+      "officialUrl": "https://card.ubot.com.tw/CardDetail/cardDetail202",
       "registerUrl": "https://card.ubot.com.tw/eCard/activity_login/Login.aspx",
       "newUserBonus": "新戶綁定 New New Bank 享首刷加碼最高 NT$500~800 刷卡金",
       "requirements": [
@@ -1132,7 +1175,6 @@
             "yodobashi",
             "日本超商",
             "日本藥妝",
-            "日本apple pay",
             "quicpay"
           ],
           "paymentMethods": [
@@ -1148,7 +1190,11 @@
           "requiresRegistration": true,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日幣消費 2.5% 無上限 + QUICPay 加碼 + 指定 11 大名店登錄加碼最高 11%（加碼有月上限）。"
+          "note": "日幣消費 2.5% 無上限 + QUICPay 加碼 + 指定 11 大名店登錄加碼最高 11%（加碼有月上限）。",
+          "strictMerchantOnly": true,
+          "applicableCountries": [
+            "日本"
+          ]
         },
         {
           "id": "jihe-jp-applepay",
@@ -1182,7 +1228,10 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日本消費 2.5% 無上限，綁 Apple Pay 用 QUICPay 結帳再加碼 1.5%（月上限 NT$1,000，約刷 NT$66,666）。"
+          "note": "日本消費 2.5% 無上限，綁 Apple Pay 用 QUICPay 結帳再加碼 1.5%（月上限 NT$1,000，約刷 NT$66,666）。",
+          "applicableCountries": [
+            "日本"
+          ]
         },
         {
           "id": "jihe-domestic-jp",
@@ -1214,7 +1263,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "國內精選日系品牌餐廳與藥妝最高 5% 回饋（加碼 4% 月上限 NT$500，可刷 NT$12,500）。"
+          "note": "國內精選日系品牌餐廳與藥妝最高 5% 回饋（加碼 4% 月上限 NT$500，可刷 NT$12,500）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "jihe-general",
@@ -1311,7 +1361,12 @@
           "requiresRegistration": true,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日韓泰一般 3% 無上限 + 當地實體登錄加碼 3% = 6%（每季上限 NT$600，約刷 NT$20,000）；指定特店最高 10%。"
+          "note": "日韓泰一般 3% 無上限 + 當地實體登錄加碼 3% = 6%（每季上限 NT$600，約刷 NT$20,000）；指定特店最高 10%。",
+          "applicableCountries": [
+            "日本",
+            "韓國",
+            "泰國"
+          ]
         },
         {
           "id": "fubonj-jkt-base",
@@ -1341,7 +1396,12 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "免登錄！日本、韓國、泰國消費享 3% 回饋無上限（扣 1.5% 手續費淨賺 1.5%）。"
+          "note": "免登錄！日本、韓國、泰國消費享 3% 回饋無上限（扣 1.5% 手續費淨賺 1.5%）。",
+          "applicableCountries": [
+            "日本",
+            "韓國",
+            "泰國"
+          ]
         },
         {
           "id": "fubonj-easycard",
@@ -1370,7 +1430,8 @@
           "requiresRegistration": true,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "JCB 晶緻卡專屬！每月 1 日上午 9:00 登錄成功，當月自動加值 NT$500 享 NT$50 回饋。"
+          "note": "JCB 晶緻卡專屬！每月 1 日上午 9:00 登錄成功，當月自動加值 NT$500 享 NT$50 回饋。",
+          "strictMerchantOnly": true
         },
         {
           "id": "fubonj-general",
@@ -1459,7 +1520,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "新戶綁定永豐自扣享 LINE Pay 最高 6%~8% LINE POINTS（舊戶約 2%~3%，月加碼上限 800 點）。"
+          "note": "新戶綁定永豐自扣享 LINE Pay 最高 6%~8% LINE POINTS（舊戶約 2%~3%，月加碼上限 800 點）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "daway-foreign",
@@ -1532,8 +1594,8 @@
       "feeWaiver": "申請電子帳單期間終身免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://dawho.tw/hot/card/",
-      "officialUrl": "https://dawho.tw/hot/card/",
+      "applyUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/bankcard/DAWHO.html",
       "registerUrl": "https://mma.sinopac.com/SinoCard/Activity/Register",
       "newUserBonus": "新戶開立 DAWHO 數位帳戶並核卡刷滿額享現金回饋與活儲高利",
       "requirements": [
@@ -1571,7 +1633,8 @@
             "agoda",
             "booking",
             "高鐵",
-            "uber",
+            "uber搭車",
+            "uber叫車",
             "台灣大車隊",
             "55688",
             "飯店"
@@ -1648,7 +1711,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": true,
           "isForeign": false,
-          "note": "免搶登錄！大戶等級悠遊卡自動加值 3%（每月上限 NT$100，約可自動加值 6 次）。"
+          "note": "免搶登錄！大戶等級悠遊卡自動加值 3%（每月上限 NT$100，約可自動加值 6 次）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "dawho-general",
@@ -1690,8 +1754,8 @@
       "feeWaiver": "電子帳單免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon-card",
-      "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon-card",
+      "applyUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
+      "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/kumamon_card",
       "registerUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/discount/shops",
       "newUserBonus": "新戶申辦核卡刷滿額贈熊本熊獨家行李箱或刷卡金（依官方檔期）",
       "requirements": [
@@ -1740,7 +1804,11 @@
           "requiresRegistration": true,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日本 2.5% 無上限 + 指定特店登錄加碼 6% = 8.5%（加碼每期上限 NT$500，約刷 NT$8,333 封頂；雙幣卡免 1.5% 手續費）。"
+          "note": "日本 2.5% 無上限 + 指定特店登錄加碼 6% = 8.5%（加碼每期上限 NT$500，約刷 NT$8,333 封頂；雙幣卡免 1.5% 手續費）。",
+          "foreignFeeWaived": true,
+          "applicableCountries": [
+            "日本"
+          ]
         },
         {
           "id": "kuma-paypay",
@@ -1752,10 +1820,8 @@
           ],
           "merchants": [
             "paypay",
-            "日本",
-            "東京",
-            "大阪",
-            "京都"
+            "日本paypay",
+            "玉山wallet"
           ],
           "paymentMethods": [
             "玉山Wallet"
@@ -1769,7 +1835,11 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "透過玉山 Wallet 掃日本 PayPay 免 1.5% 海外手續費，最高享 5%（加碼季上限約 100 點）。"
+          "note": "透過玉山 Wallet 掃日本 PayPay 免 1.5% 海外手續費，最高享 5%（加碼季上限約 100 點）。",
+          "strictMerchantOnly": true,
+          "applicableCountries": [
+            "日本"
+          ]
         },
         {
           "id": "kuma-jp-base",
@@ -1797,7 +1867,11 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日本一般消費 2.5% 無上限（日圓雙幣版可享免 1.5% 海外手續費）。"
+          "note": "日本一般消費 2.5% 無上限（日圓雙幣版可享免 1.5% 海外手續費）。",
+          "foreignFeeWaived": true,
+          "applicableCountries": [
+            "日本"
+          ]
         }
       ],
       "cardImage": "./assets/cards/esun-kumamon.webp"
@@ -1841,8 +1915,11 @@
             "dining"
           ],
           "merchants": [
-            "日本",
-            "新加坡",
+            "日本餐廳",
+            "日本美食",
+            "新加坡餐廳",
+            "新加坡美食",
+            "亞洲餐飲",
             "餐廳",
             "餐飲",
             "美食"
@@ -1860,7 +1937,14 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "日本/新加坡等精選國家餐廳最高 5.88%（額外 1% 加碼上限 NT$200/月，約刷 NT$20,000）。"
+          "note": "日本/新加坡等精選國家餐廳最高 5.88%（額外 1% 加碼上限 NT$200/月，約刷 NT$20,000）。",
+          "capMode": "extra",
+          "extraCapRate": 1.0,
+          "applicableCountries": [
+            "日本",
+            "新加坡"
+          ],
+          "strictMerchantOnly": true
         },
         {
           "id": "live-3cat",
@@ -1917,7 +2001,9 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "餐飲/購物/娛樂各通路享 3.88%（滙豐自扣再+1% = 4.88%，+3%加碼每通路月上限 NT$888，可刷 NT$29,600）。"
+          "note": "餐飲/購物/娛樂各通路享 3.88%（滙豐自扣再+1% = 4.88%，+3%加碼每通路月上限 NT$888，可刷 NT$29,600）。",
+          "capMode": "extra",
+          "extraCapRate": 3.0
         },
         {
           "id": "live-general",
@@ -1959,8 +2045,8 @@
       "feeWaiver": "使用電子帳單免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-diamond/",
-      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-diamond/",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-titanium/",
       "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
       "newUserBonus": "新戶首刷達檻享 NT$500 刷卡金",
       "requirements": [
@@ -2013,7 +2099,9 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "街口支付、momo、Uber Eats、Netflix 等享 3%（月上限 2,000 點，可刷 NT$66,666；帳戶有 30 萬可翻倍成 6%！）。"
+          "note": "街口支付、momo、Uber Eats、Netflix 等享 3%（月上限 2,000 點，可刷 NT$66,666；帳戶有 30 萬可翻倍成 6%！）。",
+          "capMode": "total",
+          "overflowBaseRate": 1.0
         },
         {
           "id": "hz-general",
@@ -2054,8 +2142,8 @@
       "feeWaiver": "電子帳單即享免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.dbs.com.tw/personal-zh/cards/credit-cards/eco-card",
-      "officialUrl": "https://www.dbs.com.tw/personal-zh/cards/credit-cards/eco-card",
+      "applyUrl": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
+      "officialUrl": "https://www.dbs.com.tw/personal-zh/cards/dbs_eco/index.html",
       "registerUrl": "https://www.dbs.com.tw/personal-zh/cards/offers/default.page",
       "newUserBonus": "新戶首刷達標贈 500~1,000 點現金積點或行李箱",
       "requirements": [
@@ -2095,7 +2183,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "Gogoro 電池資費與 Tesla 充電享最高 10%（加碼 9% 每期上限 500 點，約刷 NT$5,555 封頂）。"
+          "note": "Gogoro 電池資費與 Tesla 充電享最高 10%（加碼 9% 每期上限 500 點，約刷 NT$5,555 封頂）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "dbs-foreign",
@@ -2129,7 +2218,15 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": true,
-          "note": "涵蓋歐美！日韓泰新美歐實體商店 5%（加碼 4% 每期上限 800 點，可刷 NT$20,000）。"
+          "note": "涵蓋歐美！日韓泰新美歐實體商店 5%（加碼 4% 每期上限 800 點，可刷 NT$20,000）。",
+          "applicableCountries": [
+            "日本",
+            "韓國",
+            "泰國",
+            "新加坡",
+            "美國",
+            "歐洲"
+          ]
         },
         {
           "id": "dbs-general",
@@ -2244,7 +2341,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "指定訂房專屬活動連結消費最高享 5%~10% LINE POINTS（依當月特店檔期）。"
+          "note": "指定訂房專屬活動連結消費最高享 5%~10% LINE POINTS（依當月特店檔期）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "ctbc-general",
@@ -2290,9 +2388,9 @@
       "feeWaiver": "電子帳單期間免年費，或年刷 2 筆不限金額",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.megabank.com.tw/personal/credit-card/card/e-second",
-      "officialUrl": "https://www.megabank.com.tw/personal/credit-card/card/e-second",
-      "registerUrl": "https://www.megabank.com.tw/personal/credit-card/event",
+      "applyUrl": "https://www.megabank.com.tw/personal/credit-card/card/overview/young2",
+      "officialUrl": "https://www.megabank.com.tw/personal/credit-card/card/overview/young2",
+      "registerUrl": "https://www.megabank.com.tw/personal/credit-card/event/overview",
       "newUserBonus": "新戶核卡享額外網購 +1% 加碼（最高 4%）與首刷好禮",
       "requirements": [
         "需申辦電子帳單並設定兆豐帳戶自動扣繳（+0.5%）"
@@ -2383,7 +2481,7 @@
       "feeWaiver": "申辦電子帳單終身免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://card.ubot.com.tw/ECARD/ACTIVITY/201907LINE/index.htm",
+      "applyUrl": "https://activity.ubot.com.tw/2026LaiDianCard/index.htm",
       "officialUrl": "https://card.ubot.com.tw/",
       "registerUrl": "https://card.ubot.com.tw/eCard/activity_login/Login.aspx",
       "newUserBonus": "新戶首刷達檻贈 LINE POINTS 300~500 點",
@@ -2433,7 +2531,7 @@
           "label": "保費刷卡 1% 回饋無上限",
           "plan": null,
           "categories": [
-            "bills"
+            "insurance"
           ],
           "merchants": [
             "保費",
@@ -2514,21 +2612,22 @@
       "rules": [
         {
           "id": "costco-online",
-          "label": "好市多線上購物 3% 無上限・自助加油 3%",
+          "label": "好市多線上購物 3% 好多金無上限",
           "plan": null,
           "categories": [
             "convenience",
-            "transport"
+            "ecommerce"
           ],
           "merchants": [
             "好市多",
             "costco",
-            "加油"
+            "好市多線上"
           ],
           "paymentMethods": [
             "實體卡",
             "Apple Pay"
           ],
+          "strictMerchantOnly": true,
           "rate": 3.0,
           "baseRate": 3.0,
           "bonusRate": 0,
@@ -2538,7 +2637,37 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "好市多線上購物 3% 好多金無上限；好市多自助加油 3%（月上限 200 元好多金）。"
+          "note": "好市多線上購物 3% 好多金無上限。"
+        },
+        {
+          "id": "costco-gas",
+          "label": "好市多自助加油 3%（月上限 200 好多金）",
+          "plan": null,
+          "categories": [
+            "transport"
+          ],
+          "merchants": [
+            "好市多加油",
+            "costco加油",
+            "自助加油"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "capMode": "total",
+          "overflowBaseRate": 1.0,
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "bonusRate": 2.0,
+          "bonusCap": 200,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "好市多自助加油享 3% 好多金（每月總回饋上限 200 元好多金，約刷 NT$6,666 封頂）。"
         },
         {
           "id": "costco-store",
@@ -2566,7 +2695,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "好市多實體賣場刷卡 2% 好多金無上限，店內唯一支援刷卡。"
+          "note": "好市多實體賣場刷卡 2% 好多金無上限，店內唯一支援刷卡。",
+          "strictMerchantOnly": true
         },
         {
           "id": "costco-general",
@@ -2607,8 +2737,8 @@
       "feeWaiver": "電子帳單免年費",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/co-brand/55688.html",
-      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/co-brand/55688.html",
+      "applyUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/co-brand/taxicard.html",
+      "officialUrl": "https://bank.sinopac.com/sinopacBT/personal/credit-card/introduction/co-brand/taxicard.html",
       "registerUrl": "https://mma.sinopac.com/SinoCard/Activity/Register",
       "newUserBonus": "新戶首刷贈 500 T Points 與搭車金",
       "requirements": [
@@ -2631,8 +2761,7 @@
           "merchants": [
             "55688",
             "台灣大車隊",
-            "計程車",
-            "交通"
+            "計程車"
           ],
           "paymentMethods": [
             "實體卡"
@@ -2646,7 +2775,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "55688 APP 綁卡付車資最高 10% T Points（加碼月上限 400 點）。"
+          "note": "55688 APP 綁卡付車資最高 10% T Points（加碼月上限 400 點）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "55688-rail",
@@ -2770,7 +2900,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "多數信用卡排除水電繳費回饋，綁 Pi 拍錢包繳費仍享穩定 P幣回饋與點數折抵！"
+          "note": "多數信用卡排除水電繳費回饋，綁 Pi 拍錢包繳費仍享穩定 P幣回饋與點數折抵！",
+          "strictMerchantOnly": true
         },
         {
           "id": "pi-pchome",
@@ -2801,7 +2932,8 @@
           "requiresRegistration": false,
           "requiresHighAsset": false,
           "isForeign": false,
-          "note": "綁 Pi 拍錢包於 PChome、全家等指定通路享 4% P幣（加碼月上限 350 P幣）。"
+          "note": "綁 Pi 拍錢包於 PChome、全家等指定通路享 4% P幣（加碼月上限 350 P幣）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "pi-general",
@@ -2845,8 +2977,8 @@
       "feeWaiver": "需繳正卡年費 NT$2,500（首刷滿額贈 3,000 哩輕鬆回本）",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
-      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone/",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone-signature/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone-signature/",
       "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
       "newUserBonus": "新戶核卡 30 天內刷滿 NT$3,000 並繳年費贈 3,000 旅遊積分（可換 3,000 哩）",
       "requirements": [
@@ -2906,7 +3038,7 @@
           "categories": [
             "miles",
             "general",
-            "bills"
+            "insurance"
           ],
           "merchants": [
             "哩程",
@@ -3045,8 +3177,8 @@
       "feeWaiver": "正卡年費 NT$1,800（年費親民且享與世界卡同級 10 元/里加速器！）",
       "validFrom": "2026-07-01",
       "validTo": "2026-12-31",
-      "applyUrl": "https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/asiamiles/",
-      "officialUrl": "https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/asiamiles/",
+      "applyUrl": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/asia-miles",
+      "officialUrl": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/asia-miles",
       "registerUrl": "https://www.cathaybk.com.tw/cathaybk/personal/event/overview/credit-card/",
       "newUserBonus": "新戶核卡 60 日內刷滿額贈最高 3,000~5,000 亞洲萬里通里數",
       "requirements": [
@@ -3060,14 +3192,13 @@
       ],
       "rules": [
         {
-          "id": "am-accel",
-          "label": "哩程加速器｜海外・網購・旅遊・高鐵（NT$10 = 1 里，生日月 NT$5/里）",
+          "id": "am-accel-foreign",
+          "label": "哩程加速器｜海外消費・外幣旅遊（NT$10 = 1 里，生日月 NT$5/里）",
           "plan": null,
           "categories": [
             "miles",
             "travel",
-            "ecommerce",
-            "transport"
+            "japan"
           ],
           "merchants": [
             "哩程",
@@ -3077,11 +3208,48 @@
             "國泰航空",
             "海外",
             "日本",
+            "韓國",
+            "歐洲",
+            "美國",
+            "機票"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 2.0,
+          "bonusRate": 3.0,
+          "bonusCap": 5000,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 10,
+          "note": "指定海外哩程加速器通路享 NT$10 = 1 里（估值約等效 5.0%，海外消費須計 1.5% 手續費）。"
+        },
+        {
+          "id": "am-accel-domestic",
+          "label": "哩程加速器｜國內網購・高鐵・旅遊平台（NT$10 = 1 里，免海外費）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "ecommerce",
+            "transport"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "亞萬",
+            "亞洲萬里通",
+            "國泰航空",
             "蝦皮",
             "momo",
             "klook",
             "kkday",
             "高鐵",
+            "台灣高鐵",
             "機票"
           ],
           "paymentMethods": [
@@ -3098,7 +3266,7 @@
           "requiresHighAsset": false,
           "isForeign": false,
           "ntdPerMile": 10,
-          "note": "指定哩程加速器通路享 NT$10 = 1 里（估值約等效 5.0%），國內台幣消費也適用免海外費！"
+          "note": "指定國內台幣哩程加速器通路享 NT$10 = 1 里（估值約等效 5.0%），國內台幣消費免收 1.5% 海外費！"
         },
         {
           "id": "am-general",
@@ -3191,7 +3359,8 @@
           "requiresHighAsset": false,
           "isForeign": false,
           "ntdPerMile": 5,
-          "note": "國泰航空官網購票搭配越飛越有哩最優享 NT$5 = 1 里（估值約等效 10.0%！）。"
+          "note": "國泰航空官網購票搭配越飛越有哩最優享 NT$5 = 1 里（估值約等效 10.0%！）。",
+          "strictMerchantOnly": true
         },
         {
           "id": "tscx-foreign",
@@ -3281,14 +3450,13 @@
       ],
       "rules": [
         {
-          "id": "hsbc-tl-all",
-          "label": "國內外一般消費・保費（NT$20 = 1 哩，免年費無上限）",
+          "id": "hsbc-tl-foreign",
+          "label": "海外消費（NT$20 = 1 哩，免年費無上限）",
           "plan": null,
           "categories": [
             "miles",
             "travel",
-            "general",
-            "bills"
+            "japan"
           ],
           "merchants": [
             "哩程",
@@ -3296,8 +3464,47 @@
             "長榮",
             "華航",
             "亞萬",
+            "星宇",
             "機票",
-            "保費"
+            "海外",
+            "日本",
+            "韓國",
+            "歐洲",
+            "美國"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 20,
+          "note": "免年費門檻享海外消費 NT$20 = 1 哩無上限，可 1:1 轉 15+ 家航空（估值約等效 2.5%，須計 1.5% 海外手續費）。"
+        },
+        {
+          "id": "hsbc-tl-domestic",
+          "label": "國內一般消費・保費（NT$20 = 1 哩，免年費無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general",
+            "insurance"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "長榮",
+            "華航",
+            "亞萬",
+            "保費",
+            "保險"
           ],
           "paymentMethods": [
             "實體卡",
@@ -3313,7 +3520,7 @@
           "requiresHighAsset": false,
           "isForeign": false,
           "ntdPerMile": 20,
-          "note": "免年費門檻即可享國內外 NT$20 = 1 哩無上限，可 1:1 轉 15+ 家航空（估值約等效 2.5%）。"
+          "note": "免年費門檻即可享國內消費與保費 NT$20 = 1 哩無上限，可 1:1 轉 15+ 家航空（估值約等效 2.5%）。"
         }
       ]
     }

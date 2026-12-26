@@ -20,25 +20,70 @@
     source: "參考匯率",
   };
 
+  const COUNTRY_ALIASES = [
+    {
+      country: "日本",
+      terms: [
+        "日本", "日幣", "日圓", "jpy", "東京", "大阪", "京都", "沖繩", "北海道", "赴日",
+        "suica", "西瓜卡", "icoca", "pasmo", "paypay", "quicpay", "唐吉訶德", "松本清",
+        "bic camera", "biccamera", "yodobashi", "日本藥妝", "日本超商", "日本旅遊",
+      ],
+    },
+    { country: "韓國", terms: ["韓國", "韓元", "韓幣", "krw", "首爾", "釜山", "濟州"] },
+    { country: "泰國", terms: ["泰國", "泰銖", "thb", "曼谷", "清邁"] },
+    { country: "新加坡", terms: ["新加坡", "新幣", "sgd"] },
+    { country: "美國", terms: ["美國", "美元", "美金", "usd", "紐約", "洛杉磯"] },
+    { country: "歐洲", terms: ["歐洲", "歐元", "eur", "英國", "法國", "德國", "義大利", "瑞士"] },
+  ];
+
+  const FOREIGN_QUERY_TERMS = ["海外", "國外", "外幣", "出國", "免稅店"];
+
+  const GENERIC_PAYMENT_METHODS = new Set([
+    "實體卡",
+    "線上刷卡",
+    "刷卡",
+    "感應刷卡",
+    "apple pay",
+    "google pay",
+  ]);
+
+  const SPECIFIC_WALLET_TERMS = [
+    "line pay",
+    "linepay",
+    "街口",
+    "街口支付",
+    "全支付",
+    "台新pay",
+    "台灣pay",
+    "玉山wallet",
+    "pi 拍錢包",
+    "拍錢包",
+    "paypay",
+    "quicpay",
+    "悠遊卡",
+    "icash pay",
+    "悠遊付",
+  ];
+
+  const FX_CURRENCY_MAP = {
+    JPY: { query: "日本旅遊", country: "日本" },
+    KRW: { query: "韓國", country: "韓國" },
+    USD: { query: "美國", country: "美國" },
+    EUR: { query: "歐洲", country: "歐洲" },
+    THB: { query: "泰國", country: "泰國" },
+  };
+
   const appState = {
     serverMode: false,
+    isSyncing: false,
     data: null,
     exchangeRates: { ...DEFAULT_RATES },
     activeTab: "finder",
-    scope: "all", // 'all' | 'owned'
     finderView: "list", // 'list' | 'grid'
     dirView: "list", // 'list' | 'grid'
     compareIds: [],
     userState: {
-      ownedCardIds: ["cathay-cube", "taishin-richart", "esun-unicard"],
-      activePlans: {
-        "cathay-cube": "樂饗購",
-        "taishin-richart": "天天刷",
-        "esun-unicard": "UP選 (4.5%)",
-      },
-      spendLogs: [], // { id, date, monthKey, cardId, ruleId, query, amount, reward, bonusUsed }
-      registeredIds: {}, // { "2026-12": ["reg-jcb-easycard"] }
-      remoteFeedUrl: "",
+      registeredIds: {}, // { "2026-12": [...], "2026-Q4": [...], "2026-12-25": [...] }
     },
   };
 
@@ -55,17 +100,56 @@
       .replace(/'/g, "&#39;");
   }
 
+  function safeHttpUrl(rawUrl) {
+    const str = String(rawUrl ?? "").trim();
+    if (!str) return "";
+    try {
+      const parsed = new URL(str);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.href;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function renderSafeLink(url, cls, label) {
+    const safe = safeHttpUrl(url);
+    if (!safe) return "";
+    return `<a class="${cls}" href="${escHtml(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  }
+
   function fmtNum(n, digits = 0) {
-    const val = Number(n) || 0;
-    return val.toLocaleString("zh-TW", {
+    const val = Number(n);
+    const safeVal = Number.isFinite(val) ? val : 0;
+    return safeVal.toLocaleString("zh-TW", {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
   }
 
-  function currentMonthKey() {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  function getForeignFeeRate() {
+    const r = Number(appState.data?.meta?.foreignFeeRate);
+    return Number.isFinite(r) && r >= 0 ? r : 1.5;
+  }
+
+  function getRegistrationPeriodKey(reg, now = new Date()) {
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    if (reg?.scheduleType === "quarterly") {
+      const q = Math.floor(now.getMonth() / 3) + 1;
+      return `${y}-Q${q}`;
+    }
+    if (reg?.scheduleType === "daily") {
+      return `${y}-${m}-${d}`;
+    }
+    return `${y}-${m}`;
+  }
+
+  function isRegistrationDone(reg, now = new Date()) {
+    const key = getRegistrationPeriodKey(reg, now);
+    const list = appState.userState.registeredIds?.[key] || [];
+    return list.includes(reg.id);
   }
 
   function daysUntil(dateStr) {
@@ -73,11 +157,13 @@
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const target = new Date(dateStr + "T00:00:00");
+    if (Number.isNaN(target.getTime())) return 999;
     return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
   }
 
   function showToast(msg) {
     const container = $("#toastContainer");
+    if (!container) return;
     const el = document.createElement("div");
     el.className = "toast";
     el.textContent = msg;
@@ -91,6 +177,21 @@
   }
 
   // ==================== 資料載入與持久化 ====================
+  function mergeLocalCustomCards(baseCards) {
+    try {
+      const override = localStorage.getItem(STORAGE_KEYS.CUSTOM_CARDS);
+      if (!override) return baseCards;
+      const parsed = JSON.parse(override);
+      if (!Array.isArray(parsed) || parsed.length === 0) return baseCards;
+
+      const baseIds = new Set(baseCards.map((c) => c.id));
+      const customOnly = parsed.filter((c) => c && typeof c === "object" && c.id && !baseIds.has(c.id));
+      return customOnly.length > 0 ? [...customOnly, ...baseCards] : baseCards;
+    } catch (_) {
+      return baseCards;
+    }
+  }
+
   async function loadInitialData() {
     let baseData = null;
 
@@ -111,6 +212,9 @@
     // Fallback：讀取靜態 JSON（並順便即時抓取公開匯率）
     if (!baseData) {
       const res = await fetch("./data/cards.json", { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`無法載入信用卡資料庫（HTTP ${res.status}）`);
+      }
       baseData = await res.json();
       appState.serverMode = false;
       try {
@@ -132,22 +236,14 @@
       } catch (_) {}
     }
 
-    // 靜態模式下若有本地自訂卡片覆寫
-    if (!appState.serverMode) {
-      try {
-        const override = localStorage.getItem(STORAGE_KEYS.CUSTOM_CARDS);
-        if (override) {
-          const parsed = JSON.parse(override);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            baseData.cards = parsed;
-          }
-        }
-      } catch (_) {}
+    // 靜態模式下合併本地自訂卡片（確保新版官方卡片與使用者自訂卡並存）
+    if (!appState.serverMode && Array.isArray(baseData.cards)) {
+      baseData.cards = mergeLocalCustomCards(baseData.cards);
     }
 
     appState.data = baseData;
 
-    // 載入使用者錢包／記帳／登錄狀態
+    // 載入使用者登錄狀態
     await loadUserState();
     updateStatusStrip();
   }
@@ -159,7 +255,7 @@
         const res = await fetch("/api/user-state", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
-          if (json.state && Object.keys(json.state).length > 0) {
+          if (json.state && typeof json.state === "object" && Object.keys(json.state).length > 0) {
             loaded = json.state;
           }
         }
@@ -173,11 +269,14 @@
       } catch (_) {}
     }
 
-    if (loaded) {
+    if (loaded && typeof loaded === "object") {
       appState.userState = {
         ...appState.userState,
         ...loaded,
-        registeredIds: loaded.registeredIds || {},
+        registeredIds:
+          loaded.registeredIds && typeof loaded.registeredIds === "object"
+            ? loaded.registeredIds
+            : {},
       };
     }
   }
@@ -199,8 +298,10 @@
   }
 
   async function persistCards() {
+    if (!appState.data?.cards) return;
     try {
-      localStorage.setItem(STORAGE_KEYS.CUSTOM_CARDS, JSON.stringify(appState.data.cards));
+      const customCards = appState.data.cards.filter((c) => String(c.id || "").startsWith("custom-"));
+      localStorage.setItem(STORAGE_KEYS.CUSTOM_CARDS, JSON.stringify(customCards));
     } catch (_) {}
 
     if (appState.serverMode) {
@@ -216,38 +317,49 @@
 
   function updateStatusStrip() {
     const modeBadge = $("#modeBadge");
-    if (appState.serverMode) {
-      modeBadge.textContent = "⚡ 即時同步伺服器已連線";
-      modeBadge.classList.remove("static-mode");
-    } else {
-      modeBadge.textContent = "☁️ 線上網頁版";
+    if (modeBadge) {
+      modeBadge.textContent = appState.serverMode ? "⚡ 即時同步伺服器已連線" : "☁️ 線上網頁版";
       modeBadge.classList.remove("static-mode");
     }
 
     const meta = appState.data?.meta || {};
     const ts = meta.lastSyncedAt || meta.lastUpdated || "";
-    const niceTs = ts ? ts.replace("T", " ").slice(0, 16) : "2026-12-19";
-    $("#lastUpdatedLabel").textContent = `資料庫 v${meta.version || "2026.12"} ｜ 最後更新：${niceTs}`;
+    const niceTs = ts ? ts.replace("T", " ").slice(0, 16) : "2026-12-25";
+    const lastUpdatedEl = $("#lastUpdatedLabel");
+    if (lastUpdatedEl) {
+      lastUpdatedEl.textContent = `資料庫 v${meta.version || "2026.12"} ｜ 最後更新：${niceTs}`;
+    }
 
     const r = appState.exchangeRates;
     const jpyToTwd = (1 / (r.JPY || 4.65)).toFixed(4);
     const usdToTwd = (1 / (r.USD || 0.031)).toFixed(2);
-    $("#rateTicker").textContent = `匯率參考：1 JPY ≈ NT$${jpyToTwd} ｜ 1 USD ≈ NT$${usdToTwd}（${r.source || "參考"}）`;
+    const rateEl = $("#rateTicker");
+    if (rateEl) {
+      rateEl.textContent = `匯率參考：1 JPY ≈ NT$${jpyToTwd} ｜ 1 USD ≈ NT$${usdToTwd}（${r.source || "參考"}）`;
+    }
   }
 
   // ==================== 即時線上同步 ====================
   async function triggerLiveSync() {
+    if (appState.isSyncing) return;
+    appState.isSyncing = true;
+
     const btn = $("#syncBtn");
+    const sideBtn = $("#sideSyncBtn");
     const label = $("#syncBtnLabel");
-    btn.classList.add("syncing");
-    label.textContent = "同步中...";
+    btn?.classList.add("syncing");
+    if (sideBtn) {
+      sideBtn.disabled = true;
+      sideBtn.textContent = "↻ 同步中...";
+    }
+    if (label) label.textContent = "同步中...";
 
     try {
       if (appState.serverMode) {
         const res = await fetch("/api/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ remoteFeedUrl: appState.userState.remoteFeedUrl || "" }),
+          body: JSON.stringify({}),
         });
         const payload = await res.json();
         if (payload.ok) {
@@ -257,9 +369,9 @@
           if (payload.exchangeRates) {
             appState.exchangeRates = { ...DEFAULT_RATES, ...payload.exchangeRates };
           }
+          appState.data.meta = appState.data.meta || {};
           appState.data.meta.lastSyncedAt = payload.syncedAt;
 
-          // 若有合併遠端卡片，重新拉取完整資料
           if (payload.mergedRemoteCards > 0) {
             const refreshed = await fetch("/api/data", { cache: "no-store" });
             if (refreshed.ok) {
@@ -272,20 +384,28 @@
 
           const warnText = payload.warnings?.length ? `（部分警告：${payload.warnings[0]}）` : "";
           showToast(`✅ 即時更新完成！已同步 ${payload.newsCount} 則最新卡訊與即時匯率${warnText}`);
-          $("#newsSyncStatus").textContent = `最近同步時間：${payload.syncedAt.replace("T", " ").slice(0, 19)}`;
+          const statusEl = $("#newsSyncStatus");
+          if (statusEl) {
+            statusEl.textContent = `最近同步時間：${payload.syncedAt.replace("T", " ").slice(0, 19)}`;
+          }
         } else {
           showToast("⚠️ 同步未成功，請稍後再試。");
         }
       } else {
-        // 雲端靜態版（如 GitHub Pages）：直接向公開 API 即時抓取最新匯率 + 重新讀取資料庫
         const [dataRes, fxRes] = await Promise.allSettled([
           fetch("./data/cards.json?t=" + Date.now(), { cache: "no-store" }),
           fetch("https://open.er-api.com/v6/latest/TWD", { cache: "no-store" }),
         ]);
 
         if (dataRes.status === "fulfilled" && dataRes.value.ok) {
-          appState.data = await dataRes.value.json();
+          const freshData = await dataRes.value.json();
+          // 保留使用者在靜態模式新增的自訂卡片
+          if (Array.isArray(freshData.cards)) {
+            freshData.cards = mergeLocalCustomCards(freshData.cards);
+          }
+          appState.data = freshData;
         }
+
         let fxUpdated = false;
         if (fxRes.status === "fulfilled" && fxRes.value.ok) {
           const fxPayload = await fxRes.value.json();
@@ -303,136 +423,381 @@
           }
         }
         const nowStr = new Date().toLocaleString("zh-TW", { hour12: false });
-        appState.data.meta.lastSyncedAt = nowStr;
+        if (appState.data) {
+          appState.data.meta = appState.data.meta || {};
+          appState.data.meta.lastSyncedAt = nowStr;
+        }
         updateStatusStrip();
         renderAll();
-        $("#newsSyncStatus").textContent = `最近同步時間：${nowStr}`;
+        const statusEl = $("#newsSyncStatus");
+        if (statusEl) statusEl.textContent = `最近同步時間：${nowStr}`;
         showToast(fxUpdated ? "✅ 已即時同步最新匯率與信用卡優惠資料！" : "✅ 已重新載入最新信用卡優惠資料！");
       }
     } catch (err) {
       showToast(`⚠️ 即時更新失敗：${err.message}`);
     } finally {
-      btn.classList.remove("syncing");
-      label.textContent = "即時更新";
+      appState.isSyncing = false;
+      btn?.classList.remove("syncing");
+      if (sideBtn) {
+        sideBtn.disabled = false;
+        sideBtn.textContent = "↻ 刷新";
+      }
+      if (label) label.textContent = "即時更新";
     }
-  }
-
-  // ==================== 封頂額度計算（含本月記帳） ====================
-  function getMonthlyUsedBonus(cardId, ruleId) {
-    const mk = currentMonthKey();
-    return appState.userState.spendLogs
-      .filter((log) => log.monthKey === mk && log.cardId === cardId && log.ruleId === ruleId)
-      .reduce((sum, log) => sum + (Number(log.bonusUsed) || 0), 0);
-  }
-
-  function getMonthlyUsedSpend(cardId, ruleId) {
-    const mk = currentMonthKey();
-    return appState.userState.spendLogs
-      .filter((log) => log.monthKey === mk && log.cardId === cardId && log.ruleId === ruleId)
-      .reduce((sum, log) => sum + (Number(log.amount) || 0), 0);
   }
 
   // ==================== 核心消費匹配與回饋試算引擎 ====================
-  function parseQueryContext(rawQuery) {
-    const q = (rawQuery || "").trim().toLowerCase();
+  function parseQueryContext(rawQuery, explicitCountry = null) {
+    const raw = (rawQuery || "").trim();
+    const q = raw.toLowerCase();
     const matchedCategories = new Set();
 
     if (!q || q === "一般消費" || q === "無腦" || q === "全部") {
-      return { raw: rawQuery.trim(), q, matchedCategories, isGeneralOnly: true };
+      return {
+        raw,
+        q,
+        matchedCategories,
+        isGeneralOnly: true,
+        isForeignQuery: Boolean(explicitCountry),
+        targetCountry: explicitCountry,
+        isUberEats: false,
+        isApplePayOnly: false,
+        isInsuranceQuery: false,
+        isUtilityBillQuery: false,
+      };
     }
 
-    for (const cat of appState.data.categories || []) {
-      if (cat.name.toLowerCase().includes(q) || q.includes(cat.name.toLowerCase())) {
-        matchedCategories.add(cat.id);
-      }
-      for (const kw of cat.keywords || []) {
-        const k = kw.toLowerCase();
-        if (q.includes(k) || k.includes(q)) {
-          matchedCategories.add(cat.id);
+    const isUberEats = q.includes("uber eats") || q.includes("ubereats");
+    const isApplePayOnly =
+      (q === "apple pay" || q === "applepay") &&
+      !q.includes("日本") &&
+      !q.includes("quicpay");
+    const isInsuranceQuery = q.includes("保費") || q.includes("保險");
+    const isUtilityBillQuery =
+      !isInsuranceQuery &&
+      ["水電", "電費", "水費", "瓦斯", "電信", "繳費", "停車費", "學費", "稅", "健保"].some((t) =>
+        q.includes(t)
+      );
+
+    let targetCountry = explicitCountry || null;
+    if (!targetCountry && !q.includes("國內")) {
+      for (const entry of COUNTRY_ALIASES) {
+        const hit = entry.terms.some((term) => {
+          if (q.includes(term)) return true;
+          return q.length >= 2 && !isApplePayOnly && term.includes(q);
+        });
+        if (hit) {
+          targetCountry = entry.country;
           break;
         }
       }
     }
 
-    return { raw: rawQuery.trim(), q, matchedCategories, isGeneralOnly: false };
+    const isForeignQuery =
+      Boolean(targetCountry) ||
+      (!q.includes("國內") && FOREIGN_QUERY_TERMS.some((term) => q.includes(term)));
+
+    for (const cat of appState.data?.categories || []) {
+      const catId = cat.id;
+      const catName = (cat.name || "").toLowerCase();
+
+      // 精準防誤觸保護
+      if (isUberEats && catId === "transport") continue;
+      if (isApplePayOnly && catId === "japan") continue;
+      if (isUtilityBillQuery && catId === "insurance") continue;
+      if (isInsuranceQuery && catId === "bills") continue;
+
+      if (q.includes(catName) || (q.length >= 2 && catName.includes(q))) {
+        matchedCategories.add(catId);
+        continue;
+      }
+
+      for (const kw of cat.keywords || []) {
+        const k = kw.toLowerCase();
+        if (isUberEats && k === "uber") continue;
+        if (isApplePayOnly && k.includes("日本")) continue;
+
+        if (q.includes(k)) {
+          matchedCategories.add(catId);
+          break;
+        }
+        // 單字元查詢禁用反向子字串 k.includes(q)，避免 "a"/"1" 污染全分類
+        if (q.length >= 2 && k.includes(q)) {
+          matchedCategories.add(catId);
+          break;
+        }
+      }
+    }
+
+    if (isInsuranceQuery) matchedCategories.add("insurance");
+    if (isUtilityBillQuery) matchedCategories.add("bills");
+
+    return {
+      raw,
+      q,
+      matchedCategories,
+      isGeneralOnly: false,
+      isForeignQuery,
+      targetCountry,
+      isUberEats,
+      isApplePayOnly,
+      isInsuranceQuery,
+      isUtilityBillQuery,
+    };
   }
 
-  function ruleMatchesContext(rule, ctx) {
+  function merchantMatchesQuery(merchant, ctx) {
+    const ml = String(merchant || "").toLowerCase();
+    const q = ctx.q;
+    if (!ml || !q) return 0;
+
+    // 避免 Uber Eats 誤配純 Uber 乘車，或純 Uber 乘車誤配 Uber Eats
+    if (ctx.isUberEats && ml === "uber") return 0;
+    if (q === "uber" && (ml === "uber eats" || ml === "ubereats")) return 0;
+    // 避免 Apple Pay 誤配日本 Apple Pay
+    if (ctx.isApplePayOnly && ml.includes("日本")) return 0;
+
+    if (q === ml) return 110;
+    if (q.includes(ml)) {
+      return ml.length >= 3 ? 105 : 100;
+    }
+    if (q.length >= 2 && ml.includes(q)) {
+      return 95;
+    }
+    return 0;
+  }
+
+  function ruleMatchesContext(rule, ctx, options = {}) {
+    const { foreignOnly = false, noGeneralFallback = false } = options;
+    const ruleCats = rule.categories || [];
+
+    // 1. 區域限定國家檢查（如日韓泰卡不可推薦給 USD/EUR；限定海外國家的規則不應誤入國內查詢如「餐廳」）
+    if (Array.isArray(rule.applicableCountries) && rule.applicableCountries.length > 0) {
+      if (ctx.targetCountry) {
+        if (!rule.applicableCountries.includes(ctx.targetCountry)) {
+          return { matched: false, score: 0, tier: 0 };
+        }
+      } else if (!ctx.isGeneralOnly && !ctx.isForeignQuery && rule.isForeign) {
+        return { matched: false, score: 0, tier: 0 };
+      }
+    }
+
+    // 2. 海外計算機 / 純海外模式：僅允許海外消費或免海外手續費的海外規則
+    if (foreignOnly) {
+      const isValidForeignRule = Boolean(rule.isForeign || rule.foreignFeeWaived);
+      if (!isValidForeignRule) {
+        return { matched: false, score: 0, tier: 0 };
+      }
+    }
+
     if (ctx.isGeneralOnly) {
-      // 空白搜尋時，展示每張卡最亮眼的代表或一般消費規則
-      return { matched: true, score: rule.categories?.includes("general") ? 1 : 2 };
+      return {
+        matched: true,
+        score: ruleCats.includes("general") ? 1 : 2,
+        tier: 2,
+      };
     }
 
     const q = ctx.q;
-    // 1. 精準商家或支付名稱命中（最高權重）
+
+    // 3. 精準商家命中（Tier 3）
+    let bestMerchantScore = 0;
     for (const m of rule.merchants || []) {
-      const ml = m.toLowerCase();
-      if (q.includes(ml) || ml.includes(q)) {
-        return { matched: true, score: 100 };
-      }
+      const s = merchantMatchesQuery(m, ctx);
+      if (s > bestMerchantScore) bestMerchantScore = s;
     }
+    if (bestMerchantScore > 0) {
+      return { matched: true, score: bestMerchantScore, tier: 3 };
+    }
+
+    // 4. 支付方式命中（Tier 3）
+    // strictMerchantOnly 規則只接受特定電子錢包，不因通用 "Apple Pay"/"實體卡" 誤入
     for (const pm of rule.paymentMethods || []) {
       const pml = pm.toLowerCase();
+      const isGenericPm = GENERIC_PAYMENT_METHODS.has(pml);
+      if (isGenericPm) {
+        if (rule.strictMerchantOnly) continue;
+        // 只有在非窄通路且屬於行動支付規則時，才接受 Apple Pay/Google Pay 透過 paymentMethods 命中
+        if ((pml === "apple pay" || pml === "google pay") && !ruleCats.includes("mobile_pay")) {
+          continue;
+        }
+        if (pml === "實體卡" || pml === "線上刷卡" || pml === "刷卡" || pml === "感應刷卡") {
+          continue;
+        }
+      }
+      if (q === pml) return { matched: true, score: 105, tier: 3 };
       if (q.includes(pml) || (q.length >= 2 && pml.includes(q))) {
-        return { matched: true, score: 90 };
+        return { matched: true, score: 92, tier: 3 };
       }
     }
-    if (rule.label.toLowerCase().includes(q)) {
-      return { matched: true, score: 85 };
+
+    // 5. 規則標題命中（僅對非 strictMerchantOnly 且輸入長度 >= 2 啟用）
+    if (!rule.strictMerchantOnly && q.length >= 2) {
+      const labelLower = (rule.label || "").toLowerCase();
+      if (!(ctx.isApplePayOnly && labelLower.includes("日本")) && labelLower.includes(q)) {
+        return { matched: true, score: 85, tier: 3 };
+      }
     }
 
-    // 2. 類別命中
-    for (const catId of rule.categories || []) {
+    // strictMerchantOnly 規則不可退回寬泛類別或一般兜底
+    if (rule.strictMerchantOnly) {
+      return { matched: false, score: 0, tier: 0 };
+    }
+
+    // 6. 類別命中（Tier 2）
+    for (const catId of ruleCats) {
       if (ctx.matchedCategories.has(catId)) {
-        return { matched: true, score: 60 };
+        return { matched: true, score: 60, tier: 2 };
       }
     }
 
-    // 3. 一般消費兜底規則（排除明確不給回饋的水電繳費/超商實體，除非該卡特別寫明）
-    if (rule.categories?.includes("general")) {
-      const isSpecialExcluded =
-        (ctx.matchedCategories.has("bills") && !rule.categories.includes("bills")) ||
-        (q.includes("悠遊卡") && !rule.merchants?.includes("悠遊卡"));
-      if (!isSpecialExcluded) {
-        return { matched: true, score: 10 };
+    // 7. 一般消費兜底（Tier 1）
+    if (!noGeneralFallback && ruleCats.includes("general")) {
+      const isUtilityExcluded = ctx.isUtilityBillQuery && !ruleCats.includes("bills");
+      const isEasycardExcluded =
+        q.includes("悠遊卡") &&
+        !(rule.merchants || []).some((m) => m.toLowerCase().includes("悠遊卡"));
+      // 單純標明國內一般消費（非國內外）在海外查詢時不應繞過海外規則
+      const isDomesticOnlyInForeign =
+        ctx.isForeignQuery &&
+        !rule.isForeign &&
+        (rule.label || "").includes("國內") &&
+        !(rule.label || "").includes("國內外");
+      if (!isUtilityExcluded && !isEasycardExcluded && !isDomesticOnlyInForeign) {
+        return { matched: true, score: 10, tier: 1 };
       }
     }
 
-    return { matched: false, score: 0 };
+    return { matched: false, score: 0, tier: 0 };
   }
 
-  function calculateRuleReward(card, rule, amount, netForeign) {
+  function calculateRuleReward(card, rule, amount, netForeign, extraOptions = {}) {
+    const { forceForeignFee = false } = extraOptions;
     const spend = Math.max(0, Number(amount) || 0);
-    const minSpend = Number(rule.minSpend) || 0;
+    const minSpend = Math.max(0, Number(rule.minSpend) || 0);
     const meetsMinSpend = spend >= minSpend;
 
-    const baseRate = Number(rule.baseRate) || 0;
-    const bonusRate = Number(rule.bonusRate) || 0;
-    const baseReward = spend * (baseRate / 100);
+    const rate = Math.max(0, Number(rule.rate) || 0);
+    const baseRate = Math.max(0, Number(rule.baseRate) || 0);
+    const bonusRate = Math.max(0, Number(rule.bonusRate) || 0);
+    const capMode = rule.capMode || "bonus"; // "bonus" | "total" | "extra"
+    const cap =
+      rule.bonusCap === null || rule.bonusCap === undefined || rule.bonusCap === ""
+        ? null
+        : Math.max(0, Number(rule.bonusCap));
 
-    let bonusRewardRaw = meetsMinSpend ? spend * (bonusRate / 100) : 0;
-    let bonusRewardActual = bonusRewardRaw;
-    let cap = rule.bonusCap === null || rule.bonusCap === undefined ? null : Number(rule.bonusCap);
-    let usedBonus = 0;
-    let remainingCap = null;
+    let baseReward = 0;
+    let bonusRewardActual = 0;
+    let grossReward = 0;
+    let capUsedAmount = 0;
     let willExceedCap = false;
     let maxOptimalSpend = null;
 
-    if (cap !== null && bonusRate > 0) {
-      usedBonus = getMonthlyUsedBonus(card.id, rule.id);
-      remainingCap = Math.max(0, cap - usedBonus);
-      if (bonusRewardRaw > remainingCap + 0.01) {
-        willExceedCap = true;
-        bonusRewardActual = remainingCap;
+    if (capMode === "total") {
+      const overflowRate = Math.max(0, Number(rule.overflowBaseRate ?? baseRate) || 0);
+      if (!meetsMinSpend) {
+        baseReward = spend * (overflowRate / 100);
+        grossReward = baseReward;
+        if (cap !== null && rate > 0) {
+          maxOptimalSpend = Math.floor(cap / (rate / 100));
+        }
+      } else if (cap !== null && rate > 0) {
+        maxOptimalSpend = Math.floor(cap / (rate / 100));
+        const totalRaw = spend * (rate / 100);
+        if (totalRaw > cap + 0.01) {
+          willExceedCap = true;
+          const cappedSpend = cap / (rate / 100);
+          const overflowSpend = Math.max(0, spend - cappedSpend);
+          capUsedAmount = cap;
+          grossReward = cap + overflowSpend * (overflowRate / 100);
+          baseReward = spend * (overflowRate / 100);
+          bonusRewardActual = Math.max(0, grossReward - baseReward);
+        } else {
+          capUsedAmount = totalRaw;
+          grossReward = totalRaw;
+          baseReward = spend * (overflowRate / 100);
+          bonusRewardActual = Math.max(0, grossReward - baseReward);
+        }
+      } else {
+        grossReward = spend * (rate / 100);
+        baseReward = spend * (overflowRate / 100);
+        bonusRewardActual = Math.max(0, grossReward - baseReward);
       }
-      maxOptimalSpend = Math.floor(remainingCap / (bonusRate / 100));
+    } else if (capMode === "extra") {
+      const extraCapRate = Math.max(0, Number(rule.extraCapRate ?? bonusRate) || 0);
+      const uncappedRate = Math.max(0, Number((rate - extraCapRate).toFixed(4)));
+      if (!meetsMinSpend) {
+        baseReward = spend * (baseRate / 100);
+        grossReward = baseReward;
+        if (cap !== null && extraCapRate > 0) {
+          maxOptimalSpend = Math.floor(cap / (extraCapRate / 100));
+        }
+      } else {
+        const uncappedReward = spend * (uncappedRate / 100);
+        const extraRaw = spend * (extraCapRate / 100);
+        let extraActual = extraRaw;
+        if (cap !== null && extraCapRate > 0) {
+          maxOptimalSpend = Math.floor(cap / (extraCapRate / 100));
+          if (extraRaw > cap + 0.01) {
+            willExceedCap = true;
+            extraActual = cap;
+          }
+          capUsedAmount = extraActual;
+        } else if (cap === 0) {
+          maxOptimalSpend = 0;
+          if (extraRaw > 0.01) willExceedCap = true;
+          extraActual = 0;
+          capUsedAmount = 0;
+        }
+        baseReward = uncappedReward;
+        bonusRewardActual = extraActual;
+        grossReward = uncappedReward + extraActual;
+      }
+    } else {
+      // capMode === "bonus"（預設）
+      baseReward = spend * (baseRate / 100);
+      const bonusRaw = meetsMinSpend ? spend * (bonusRate / 100) : 0;
+      bonusRewardActual = bonusRaw;
+
+      if (cap !== null && bonusRate > 0) {
+        maxOptimalSpend = Math.floor(cap / (bonusRate / 100));
+        if (bonusRaw > cap + 0.01) {
+          willExceedCap = true;
+          bonusRewardActual = cap;
+        }
+        capUsedAmount = bonusRewardActual;
+      } else if (cap === 0) {
+        maxOptimalSpend = 0;
+        if (bonusRaw > 0.01) willExceedCap = true;
+        bonusRewardActual = 0;
+        capUsedAmount = 0;
+      }
+      grossReward = baseReward + bonusRewardActual;
     }
 
-    const grossReward = baseReward + bonusRewardActual;
-    const foreignFeeRate = appState.data?.meta?.foreignFeeRate ?? 1.5;
-    const foreignFee = netForeign && rule.isForeign ? spend * (foreignFeeRate / 100) : 0;
+    const foreignFeeRate = getForeignFeeRate();
+    const isFeeWaived = Boolean(rule.foreignFeeWaived);
+    const shouldChargeForeignFee = Boolean(
+      netForeign && !isFeeWaived && (rule.isForeign || forceForeignFee)
+    );
+    const foreignFee = shouldChargeForeignFee ? spend * (foreignFeeRate / 100) : 0;
     const netReward = grossReward - foreignFee;
     const effectiveRate = spend > 0 ? (netReward / spend) * 100 : 0;
+    const displayNetRate = Math.max(
+      0,
+      Number((rate - (shouldChargeForeignFee ? foreignFeeRate : 0)).toFixed(2))
+    );
+
+    // 哩程數計算：未封頂且達低消時用精準 ntdPerMile，封頂或未達低消時依封頂後實際 grossReward / pointValue 換算
+    let earnedMiles = null;
+    if (rule.ntdPerMile && Number(rule.ntdPerMile) > 0) {
+      const pointValue = Number(card.pointValue) || 0.5;
+      if (!willExceedCap && meetsMinSpend) {
+        earnedMiles = Math.floor(spend / Number(rule.ntdPerMile));
+      } else {
+        earnedMiles = Math.floor((grossReward + 1e-6) / pointValue);
+      }
+    }
 
     return {
       card,
@@ -441,13 +806,17 @@
       meetsMinSpend,
       baseReward,
       bonusRewardActual,
+      capUsedAmount,
       grossReward,
       foreignFee,
+      isFeeWaived,
+      shouldChargeForeignFee,
       netReward,
       effectiveRate,
+      displayNetRate,
+      earnedMiles,
       cap,
-      usedBonus,
-      remainingCap,
+      capMode,
       willExceedCap,
       maxOptimalSpend,
     };
@@ -455,20 +824,20 @@
 
   function evaluateAllCards(query, amount, options = {}) {
     const {
-      scope = "all",
       noReg = false,
       noHighAsset = false,
       noCap = false,
       netForeign = true,
+      hasAmount = true,
+      foreignOnly = false,
+      targetCountry = null,
+      noGeneralFallback = false,
     } = options;
 
-    const ctx = parseQueryContext(query);
+    const ctx = parseQueryContext(query, targetCountry);
     const results = [];
 
-    for (const card of appState.data.cards || []) {
-      const isOwned = appState.userState.ownedCardIds.includes(card.id);
-      if (scope === "owned" && !isOwned) continue;
-
+    for (const card of appState.data?.cards || []) {
       let bestEval = null;
 
       for (const rule of card.rules || []) {
@@ -476,19 +845,34 @@
         if (noHighAsset && rule.requiresHighAsset) continue;
         if (noCap && rule.bonusCap !== null && rule.bonusCap !== undefined) continue;
 
-        const match = ruleMatchesContext(rule, ctx);
+        const match = ruleMatchesContext(rule, ctx, { foreignOnly, noGeneralFallback });
         if (!match.matched) continue;
 
-        const calc = calculateRuleReward(card, rule, amount, netForeign);
+        // 海外查詢時若套用未標註海外／免手續費的一般或「國內外」規則，也必須扣除 1.5% 海外手續費
+        // （排除明確設定 applicableCountries 且 isForeign:false 的免手續費跨境掃碼如日本 PayPay）
+        const isExplicitZeroFeeCrossBorder =
+          !rule.isForeign && Array.isArray(rule.applicableCountries) && rule.applicableCountries.length > 0;
+        const forceForeignFee =
+          ctx.isForeignQuery && !rule.isForeign && !rule.foreignFeeWaived && !isExplicitZeroFeeCrossBorder;
+        const calcAmount = hasAmount ? amount : 1000;
+        const calc = calculateRuleReward(card, rule, calcAmount, netForeign, { forceForeignFee });
         calc.matchScore = match.score;
-        calc.isOwned = isOwned;
+        calc.matchTier = match.tier;
 
-        // 同張卡中選「先看精準度（特定通路勝過一般兜底，除非一般反而更高），再看實拿回饋最高」
-        if (
+        const metricA = hasAmount ? calc.netReward : calc.displayNetRate;
+        const metricB = bestEval ? (hasAmount ? bestEval.netReward : bestEval.displayNetRate) : -Infinity;
+
+        const isBetter =
           !bestEval ||
-          calc.netReward > bestEval.netReward + 0.01 ||
-          (Math.abs(calc.netReward - bestEval.netReward) <= 0.01 && calc.matchScore > bestEval.matchScore)
-        ) {
+          (!ctx.isGeneralOnly && calc.matchTier > bestEval.matchTier) ||
+          ((ctx.isGeneralOnly || calc.matchTier === bestEval.matchTier) &&
+            (metricA > metricB + 0.01 ||
+              (Math.abs(metricA - metricB) <= 0.01 && calc.matchScore > bestEval.matchScore) ||
+              (Math.abs(metricA - metricB) <= 0.01 &&
+                calc.matchScore === bestEval.matchScore &&
+                (Number(calc.rule.rate) || 0) > (Number(bestEval.rule.rate) || 0))));
+
+        if (isBetter) {
           bestEval = calc;
         }
       }
@@ -499,11 +883,23 @@
     }
 
     results.sort((a, b) => {
-      if (Math.abs(b.netReward - a.netReward) > 0.05) return b.netReward - a.netReward;
+      if (!ctx.isGeneralOnly && b.matchTier !== a.matchTier) {
+        return b.matchTier - a.matchTier;
+      }
+      if (hasAmount) {
+        if (Math.abs(b.netReward - a.netReward) > 0.05) return b.netReward - a.netReward;
+      } else {
+        if (Math.abs(b.displayNetRate - a.displayNetRate) > 0.01) {
+          return b.displayNetRate - a.displayNetRate;
+        }
+      }
       if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
-      return b.rule.rate - a.rule.rate;
+      return (Number(b.rule.rate) || 0) - (Number(a.rule.rate) || 0);
     });
 
+    results.ctx = ctx;
+    results.isFallbackOnly =
+      !ctx.isGeneralOnly && results.length > 0 && results.every((r) => r.matchTier <= 1);
     return results;
   }
 
@@ -511,6 +907,10 @@
   const CONTAIN_FACE_IDS = new Set([
     "mega-esecond",
     "fubon-costco",
+    "fubon-j",
+    "esun-kumamon",
+    "sinopac-daway",
+    "hsbc-liveplus",
     "hsbc-travel-sig",
     "hsbc-travel-light",
     "esun-starlux",
@@ -520,8 +920,12 @@
 
   function cardVisualHtml(card, size = "sm") {
     const shortName = card.name.replace(card.bank, "").trim() || card.name;
-    const sizeCls = size === "lg" ? "lg" : size === "md" ? "md" : size === "xs" ? "xs" : size === "xxs" ? "xxs" : "";
+    const sizeCls =
+      size === "lg" ? "lg" : size === "md" ? "md" : size === "xs" ? "xs" : size === "xxs" ? "xxs" : "";
     const containCls = CONTAIN_FACE_IDS.has(card.id) ? "contain" : "";
+    const safeGradient = /^linear-gradient\([#a-zA-Z0-9%,.\s()-]+\)$/.test(card.gradient || "")
+      ? card.gradient
+      : "linear-gradient(135deg,#0070c9,#009a63)";
 
     if (card.cardImage) {
       return `
@@ -533,7 +937,7 @@
             loading="lazy"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
           />
-          <div class="card-face-fallback" style="display:none;background:${escHtml(card.gradient || "linear-gradient(135deg,#0070c9,#009a63)")};">
+          <div class="card-face-fallback" style="display:none;background:${escHtml(safeGradient)};">
             <span>${escHtml(card.bank)}</span>
             <span>${escHtml(shortName)}</span>
           </div>
@@ -543,7 +947,7 @@
 
     return `
       <div class="card-face-wrap ${sizeCls}">
-        <div class="card-face-fallback" style="background:${escHtml(card.gradient || "linear-gradient(135deg,#0070c9,#009a63)")};">
+        <div class="card-face-fallback" style="background:${escHtml(safeGradient)};">
           <span>${escHtml(card.bank)}</span>
           <span>${escHtml(shortName)}</span>
         </div>
@@ -553,8 +957,10 @@
 
   // ==================== 渲染分頁 1：刷卡神算 ====================
   function renderScenarioChips() {
+    if (!appState.data) return;
     const wrap = $("#scenarioChips");
-    const currentQ = $("#searchQuery").value.trim().toLowerCase();
+    if (!wrap) return;
+    const currentQ = ($("#searchQuery")?.value || "").trim().toLowerCase();
     wrap.innerHTML = (appState.data.quickScenarios || [])
       .map((sc) => {
         const active = currentQ && currentQ === sc.query.toLowerCase();
@@ -575,30 +981,24 @@
   }
 
   function renderFinderResults() {
-    const query = $("#searchQuery").value.trim();
-    const rawAmountStr = ($("#spendAmount").value || "").trim();
+    if (!appState.data) return;
+    const query = ($("#searchQuery")?.value || "").trim();
+    const rawAmountStr = ($("#spendAmount")?.value || "").trim();
     const parsedAmount = Number(rawAmountStr);
+    const hasInvalidAmount = rawAmountStr !== "" && (!Number.isFinite(parsedAmount) || parsedAmount <= 0);
     const hasAmount = rawAmountStr !== "" && Number.isFinite(parsedAmount) && parsedAmount > 0;
     const calcAmount = hasAmount ? parsedAmount : 1000;
 
     const opts = {
-      scope: appState.scope,
       noReg: $("#filterNoReg").checked,
       noHighAsset: $("#filterNoHighAsset").checked,
       noCap: $("#filterNoCap").checked,
       netForeign: $("#filterNetForeign").checked,
+      hasAmount,
     };
 
     const results = evaluateAllCards(query, calcAmount, opts);
-    if (!hasAmount) {
-      // 未輸入消費金額時，純依表定/實質回饋率由高到低排序（不因預設金額觸發封頂）
-      results.sort((a, b) => {
-        const rateA = (Number(a.rule.rate) || 0) - (opts.netForeign && a.rule.isForeign ? 1.5 : 0);
-        const rateB = (Number(b.rule.rate) || 0) - (opts.netForeign && b.rule.isForeign ? 1.5 : 0);
-        if (Math.abs(rateB - rateA) > 0.01) return rateB - rateA;
-        return b.matchScore - a.matchScore;
-      });
-    }
+    const foreignFeeRate = getForeignFeeRate();
 
     const listEl = $("#resultsList");
     listEl.className = appState.finderView === "grid" ? "results-grid" : "results-list";
@@ -611,9 +1011,13 @@
       ? `NT$${fmtNum(parsedAmount)} 熱門神卡精選排行`
       : `熱門神卡精選排行`;
 
-    $("#resultsSubtitle").textContent = hasAmount
-      ? `共 ${results.length} 張適用卡片，依實拿回饋由高到低排序${opts.netForeign ? "（海外已扣 1.5% 手續費）" : ""}`
-      : `共 ${results.length} 張適用卡片，依回饋率排序｜輸入金額可即時試算實拿回饋與上限`;
+    if (hasInvalidAmount) {
+      $("#resultsSubtitle").textContent = `金額需大於 0，目前先依回饋率由高到低排序（共 ${results.length} 張）`;
+    } else {
+      $("#resultsSubtitle").textContent = hasAmount
+        ? `共 ${results.length} 張適用卡片，依精準度與實拿回饋排序${opts.netForeign ? `（海外已扣 ${foreignFeeRate}% 手續費，免費卡除外）` : ""}`
+        : `共 ${results.length} 張適用卡片，依精準度與回饋率排序｜輸入金額可即時試算實拿回饋與上限`;
+    }
 
     if (results.length === 0) {
       listEl.className = "results-list";
@@ -626,40 +1030,60 @@
       return;
     }
 
-    listEl.innerHTML = results
+    const fallbackBanner = results.isFallbackOnly
+      ? `<div class="fallback-notice" style="grid-column:1/-1;">
+          ℹ️ 查無「<strong>${escHtml(query)}</strong>」的專屬加碼通路，以下顯示一般消費推薦排行。
+        </div>`
+      : "";
+
+    const cardsHtml = results
       .map((item, idx) => {
         const { card, rule } = item;
         const rank = idx + 1;
         const daysLeft = daysUntil(card.validTo);
-        const foreignDeduction = opts.netForeign && rule.isForeign ? (appState.data?.meta?.foreignFeeRate ?? 1.5) : 0;
-        const displayRate = hasAmount ? item.effectiveRate : Math.max(0, (Number(rule.rate) || 0) - foreignDeduction);
+        const displayRate = hasAmount ? item.effectiveRate : item.displayNetRate;
+        const capPeriodLabel = rule.capPeriod === "quarterly" ? "季" : "月";
 
         let capLine = "";
         if (hasAmount && item.cap !== null) {
-          const projectedUsed = Math.min(item.cap, item.usedBonus + item.bonusRewardActual);
-          const pct = Math.min(100, (projectedUsed / item.cap) * 100);
+          const pct =
+            item.cap > 0
+              ? Math.min(100, (item.capUsedAmount / item.cap) * 100)
+              : item.meetsMinSpend && item.spend > 0
+              ? 100
+              : 0;
           const barClass = pct >= 98 ? "danger" : pct >= 75 ? "warn" : "";
+          let statusText = "";
+          if (!item.meetsMinSpend) {
+            statusText = `未達低消 NT$${fmtNum(rule.minSpend)}（達門檻可刷約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}）`;
+          } else if (item.willExceedCap) {
+            statusText = `⚠️ 超額！封頂消費上限約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}`;
+          } else {
+            statusText = `尚可刷約 NT$${fmtNum(Math.max(0, (item.maxOptimalSpend ?? 0) - item.spend))}`;
+          }
           capLine = `
             <div class="cap-inline">
-              <div class="cap-inline-track"><div class="progress-fill ${barClass}" style="width:${pct}%"></div></div>
-              <span>${rule.capPeriod === "quarterly" ? "季" : "月"}上限 ${fmtNum(item.usedBonus, 0)}+${fmtNum(item.bonusRewardActual, 0)}/${fmtNum(item.cap, 0)}</span>
-              <span class="${item.willExceedCap ? "danger-text" : "emerald"}" style="font-weight:700;">
-                ${
-                  item.willExceedCap
-                    ? `⚠️ 超額！剩餘可刷約 NT$${fmtNum(item.maxOptimalSpend)}`
-                    : `尚可刷約 NT$${fmtNum(Math.max(0, item.maxOptimalSpend - item.spend))}`
-                }
+              <div class="cap-inline-track"><div class="progress-fill ${barClass}" style="width:${pct.toFixed(1)}%"></div></div>
+              <span>${capPeriodLabel}上限 ${fmtNum(item.capUsedAmount, 0)}/${fmtNum(item.cap, 0)}</span>
+              <span class="${!item.meetsMinSpend || item.willExceedCap ? "danger-text" : "emerald"}" style="font-weight:700;">
+                ${statusText}
               </span>
               ${item.foreignFee > 0 ? `<span style="color:var(--text-muted)">（已扣海外費 NT$${fmtNum(item.foreignFee, 0)}）</span>` : ""}
+              ${item.isFeeWaived && opts.netForeign ? `<span class="emerald" style="font-weight:600;">（免 ${foreignFeeRate}% 海外手續費）</span>` : ""}
             </div>
           `;
         } else if (hasAmount && item.foreignFee > 0) {
-          capLine = `<div class="cap-inline"><span>${escHtml(rule.note)}（已扣 1.5% 海外手續費 NT$${fmtNum(item.foreignFee, 0)}）</span></div>`;
+          capLine = `<div class="cap-inline"><span>${escHtml(rule.note)}（已扣 ${foreignFeeRate}% 海外手續費 NT$${fmtNum(item.foreignFee, 0)}）</span></div>`;
+        } else if (hasAmount && item.isFeeWaived && opts.netForeign) {
+          capLine = `<div class="cap-inline"><span class="emerald" style="font-weight:600;">✨ 本卡享免 ${foreignFeeRate}% 海外手續費優惠</span><span>${escHtml(rule.note)}</span></div>`;
         }
 
         const tags = [];
         if (rule.ntdPerMile) {
-          tags.push(`<span class="tag miles">🛫 NT$${rule.ntdPerMile}/哩</span>`);
+          tags.push(`<span class="tag miles">🛫 NT$${escHtml(rule.ntdPerMile)}/哩</span>`);
+        }
+        if (rule.foreignFeeWaived) {
+          tags.push(`<span class="tag emerald">免1.5%費</span>`);
         }
         if (rule.plan) {
           tags.push(`<span class="tag sky">${escHtml(rule.plan)}</span>`);
@@ -667,7 +1091,7 @@
         if (item.cap === null) {
           tags.push(`<span class="tag emerald">無上限</span>`);
         } else {
-          tags.push(`<span class="tag">上限 ${fmtNum(item.cap)}</span>`);
+          tags.push(`<span class="tag">${capPeriodLabel}上限 ${fmtNum(item.cap)}</span>`);
         }
         if (rule.requiresRegistration) {
           tags.push(`<span class="tag amber">需登錄</span>`);
@@ -678,7 +1102,9 @@
         if (rule.minSpend > 0) {
           tags.push(`<span class="tag ${!hasAmount || item.meetsMinSpend ? "" : "rose"}">低消 $${fmtNum(rule.minSpend)}</span>`);
         }
-        tags.push(`<span class="tag ${daysLeft <= 14 ? "rose" : ""}">至 ${escHtml(card.validTo.slice(5))}</span>`);
+        tags.push(`<span class="tag ${daysLeft <= 14 ? "rose" : ""}">至 ${escHtml((card.validTo || "").slice(5))}</span>`);
+
+        const applyBtn = renderSafeLink(card.applyUrl, "btn-cta btn-xs", "官網申辦 ↗");
 
         if (appState.finderView === "grid") {
           return `
@@ -698,16 +1124,16 @@
                   hasAmount
                     ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${
                         rule.ntdPerMile
-                          ? `${fmtNum(Math.floor(parsedAmount / rule.ntdPerMile), 0)} 哩`
+                          ? `${fmtNum(item.earnedMiles ?? 0, 0)} 哩`
                           : `${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}`
                       }</strong>
                        <span class="tabular brand-color" style="font-size:0.76rem;font-weight:700;">${
                          rule.ntdPerMile
-                           ? `估 NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(1)}%)`
+                           ? `估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(1)}%)`
                            : `實質 ${displayRate.toFixed(2)}%`
                        }</span>`
                     : `<strong class="tabular emerald" style="font-size:1.06rem;">${
-                        rule.ntdPerMile ? `NT$${rule.ntdPerMile}/哩` : `${displayRate.toFixed(1)}%`
+                        rule.ntdPerMile ? `NT$${escHtml(rule.ntdPerMile)}/哩` : `${displayRate.toFixed(1)}%`
                       }</strong>
                        <span style="font-size:0.72rem;color:var(--text-muted);">${
                          rule.ntdPerMile ? `等效 ${displayRate.toFixed(1)}%` : escHtml(card.rewardType)
@@ -717,7 +1143,7 @@
               <div class="tags-row">${tags.slice(0, 4).join("")}</div>
               <div class="result-grid-actions">
                 <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
-                <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">官網申辦 ↗</a>
+                ${applyBtn}
               </div>
             </article>
           `;
@@ -739,25 +1165,25 @@
                 ${
                   hasAmount
                     ? rule.ntdPerMile
-                      ? `<div class="reward-amount">${fmtNum(Math.floor(parsedAmount / rule.ntdPerMile), 0)} 哩</div>
+                      ? `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">${fmtNum(item.earnedMiles ?? 0, 0)} 哩</div>
                          <div class="effective-rate">估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(2)}%)</div>
-                         <div class="reward-unit">NT$${rule.ntdPerMile}/哩 ｜ 1哩≈$0.5</div>`
+                         <div class="reward-unit">${item.willExceedCap ? "已達加碼上限 ｜ " : ""}NT$${escHtml(rule.ntdPerMile)}/哩 ｜ 1哩≈$${escHtml(card.pointValue || 0.5)}</div>`
                       : `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
                            ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
                          </div>
                          <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
-                         <div class="reward-unit">${escHtml(card.rewardType)} (${rule.rate}%)</div>`
+                         <div class="reward-unit">${escHtml(card.rewardType)} (${escHtml(rule.rate)}%)</div>`
                     : rule.ntdPerMile
-                    ? `<div class="reward-amount">NT$${rule.ntdPerMile}/哩</div>
-                       <div class="effective-rate">等效 ${displayRate.toFixed(1)}%${opts.netForeign && rule.isForeign ? " (扣海外費)" : ""}</div>
+                    ? `<div class="reward-amount">NT$${escHtml(rule.ntdPerMile)}/哩</div>
+                       <div class="effective-rate">等效 ${displayRate.toFixed(1)}%${item.shouldChargeForeignFee ? " (扣海外費)" : ""}</div>
                        <div class="reward-unit">${escHtml(card.rewardType)}</div>`
                     : `<div class="reward-amount">${displayRate.toFixed(1)}%</div>
-                       <div class="effective-rate">${opts.netForeign && rule.isForeign ? `淨回饋 (表定 ${rule.rate}%)` : `最高回饋率`}</div>
+                       <div class="effective-rate">${item.shouldChargeForeignFee ? `淨回饋 (表定 ${escHtml(rule.rate)}%)` : item.isFeeWaived ? "免海外費淨回饋" : "最高回饋率"}</div>
                        <div class="reward-unit">${escHtml(card.rewardType)}</div>`
                 }
               </div>
               <div class="result-cta-col">
-                <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">官網申辦 ↗</a>
+                ${applyBtn}
                 <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情與門檻</button>
               </div>
             </div>
@@ -767,54 +1193,38 @@
       })
       .join("");
 
-    // 綁定卡片動作
-    $$("[data-open-detail]", document).forEach((btn) => {
+    listEl.innerHTML = fallbackBanner + cardsHtml;
+
+    // 限縮於 listEl 綁定詳情按鈕，避免掃描整個 document
+    $$("[data-open-detail]", listEl).forEach((btn) => {
       btn.onclick = () => openCardDetailModal(btn.dataset.openDetail);
     });
   }
 
-  async function recordSpendLog(card, rule, amount, calc, label) {
-    // 若尚未持有該卡，順便自動加入我的錢包方便追蹤
-    if (!appState.userState.ownedCardIds.includes(card.id)) {
-      appState.userState.ownedCardIds.push(card.id);
-    }
-    appState.userState.spendLogs.unshift({
-      id: "log-" + Date.now(),
-      date: new Date().toLocaleDateString("zh-TW"),
-      monthKey: currentMonthKey(),
-      cardId: card.id,
-      cardName: card.name,
-      ruleId: rule.id,
-      ruleLabel: rule.label,
-      query: label,
-      amount: Number(amount),
-      reward: Number(calc.netReward.toFixed(1)),
-      bonusUsed: Number(calc.bonusRewardActual.toFixed(1)),
-    });
-    await persistUserState();
-    renderAll();
-    showToast(`✅ 已記帳：${card.name} NT$${fmtNum(amount)}（實拿約 NT$${fmtNum(calc.netReward, 0)}），封頂額度已同步扣除！`);
-  }
-
   function renderSidebar() {
+    if (!appState.data) return;
     const newsEl = $("#liveNewsList");
     const news = appState.data.liveNews || [];
     newsEl.innerHTML = news
-      .map(
-        (n) => `
-        <a class="news-item" href="${escHtml(n.url)}" target="_blank" rel="noopener noreferrer">
+      .map((n) => {
+        const safeUrl = safeHttpUrl(n.url);
+        const tag = safeUrl ? "a" : "div";
+        const linkAttrs = safeUrl
+          ? `href="${escHtml(safeUrl)}" target="_blank" rel="noopener noreferrer"`
+          : "";
+        return `
+        <${tag} class="news-item" ${linkAttrs}>
           <div class="news-item-top">
             <span class="tag gold">${escHtml(n.tag || "快訊")}</span>
             <span class="news-meta" style="margin:0;">${escHtml(n.publishedAt || "")}</span>
           </div>
           <div class="news-title">${escHtml(n.title)}</div>
-          <div class="news-meta">${escHtml(n.source || "銀行公告")} ↗</div>
-        </a>
-      `
-      )
+          <div class="news-meta">${escHtml(n.source || "銀行公告")}${safeUrl ? " ↗" : ""}</div>
+        </${tag}>
+      `;
+      })
       .join("");
 
-    // 本月重要提醒（將到期卡片 + 必搶登錄）
     const alertsEl = $("#quickAlertsList");
     const alerts = [];
     const expiringSoon = (appState.data.cards || []).filter((c) => daysUntil(c.validTo) <= 21);
@@ -824,10 +1234,10 @@
         sub: `包含 ${expiringSoon.slice(0, 3).map((c) => c.name).join("、")}，請留意跨季更新！`,
       });
     }
-    const mk = currentMonthKey();
-    const doneRegs = appState.userState.registeredIds[mk] || [];
+
+    const now = new Date();
     const pendingHighRegs = (appState.data.registrations || []).filter(
-      (r) => r.priority === "high" && !doneRegs.includes(r.id)
+      (r) => r.priority === "high" && !isRegistrationDone(r, now)
     );
     pendingHighRegs.slice(0, 3).forEach((r) => {
       alerts.push({
@@ -854,26 +1264,30 @@
 
   // ==================== 渲染分頁 2：熱門卡別大全 ====================
   function populateDirectoryFilters() {
+    if (!appState.data) return;
     const bankSel = $("#dirBankFilter");
-    const prevBank = bankSel.value;
-    const banks = [...new Set((appState.data.cards || []).map((c) => c.bank))];
-    bankSel.innerHTML =
-      `<option value="all">全部銀行（${banks.length} 家）</option>` +
-      banks.map((b) => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("");
-    if (banks.includes(prevBank)) bankSel.value = prevBank;
+    if (bankSel) {
+      const prevBank = bankSel.value;
+      const banks = [...new Set((appState.data.cards || []).map((c) => c.bank))];
+      bankSel.innerHTML =
+        `<option value="all">全部銀行（${banks.length} 家）</option>` +
+        banks.map((b) => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("");
+      if (banks.includes(prevBank)) bankSel.value = prevBank;
+    }
 
     const catSel = $("#dirCategoryFilter");
-    const prevCat = catSel.value;
-    catSel.innerHTML =
-      `<option value="all">全部主力用途</option>` +
-      (appState.data.categories || [])
-        .map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`)
-        .join("");
-    if (prevCat) catSel.value = prevCat;
+    if (catSel) {
+      const prevCat = catSel.value;
+      const cats = appState.data.categories || [];
+      catSel.innerHTML =
+        `<option value="all">全部主力用途</option>` +
+        cats.map((c) => `<option value="${escHtml(c.id)}">${escHtml(c.name)}</option>`).join("");
+      if (cats.some((c) => c.id === prevCat)) catSel.value = prevCat;
+    }
   }
 
   function renderDirectory() {
-    populateDirectoryFilters();
+    if (!appState.data) return;
     const bank = $("#dirBankFilter").value;
     const cat = $("#dirCategoryFilter").value;
     const sortBy = $("#dirSortBy").value;
@@ -881,10 +1295,10 @@
     let cards = [...(appState.data.cards || [])];
     if (bank !== "all") cards = cards.filter((c) => c.bank === bank);
     if (cat !== "all") {
-      cards = cards.filter((c) => c.rules.some((r) => (r.categories || []).includes(cat)));
+      cards = cards.filter((c) => (c.rules || []).some((r) => (r.categories || []).includes(cat)));
     }
 
-    const getMaxRate = (c) => Math.max(...c.rules.map((r) => Number(r.rate) || 0), 0);
+    const getMaxRate = (c) => Math.max(...(c.rules || []).map((r) => Number(r.rate) || 0), 0);
     cards.sort((a, b) => {
       if (sortBy === "expiring") return daysUntil(a.validTo) - daysUntil(b.validTo);
       return getMaxRate(b) - getMaxRate(a);
@@ -899,6 +1313,7 @@
           const maxRate = getMaxRate(card);
           const days = daysUntil(card.validTo);
           const compared = appState.compareIds.includes(card.id);
+          const applyBtn = renderSafeLink(card.applyUrl, "btn-cta btn-xs", "申辦 ↗");
           return `
             <article class="dir-row">
               ${cardVisualHtml(card, "xs")}
@@ -907,7 +1322,7 @@
                 <div class="dir-row-sub" title="${escHtml(card.tagline)}">${escHtml(card.tagline)}</div>
               </div>
               <div class="dir-rate-box">
-                <strong>${maxRate}%</strong>
+                <strong>${escHtml(maxRate)}%</strong>
                 <span>最高回饋</span>
               </div>
               <div class="dir-row-expiry" style="font-size:0.74rem;color:var(--text-secondary);">
@@ -919,7 +1334,7 @@
               <div class="btn-row">
                 <button class="btn-ghost btn-xs ${compared ? "brand-color" : ""}" data-toggle-compare="${escHtml(card.id)}">${compared ? "✓ PK" : "⚖ PK"}</button>
                 <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
-                <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">申辦 ↗</a>
+                ${applyBtn}
               </div>
             </article>
           `;
@@ -931,6 +1346,7 @@
           const maxRate = getMaxRate(card);
           const days = daysUntil(card.validTo);
           const compared = appState.compareIds.includes(card.id);
+          const applyBtn = renderSafeLink(card.applyUrl, "btn-cta btn-xs", "申辦 ↗");
           return `
             <article class="dir-card">
               <div class="dir-card-top">
@@ -939,7 +1355,7 @@
                   <div class="dir-row-title" style="font-size:0.86rem;">${escHtml(card.name)}</div>
                   <div class="tags-row">
                     ${card.isMilesCard ? '<span class="tag miles">🛫 哩程</span>' : ""}
-                    <span class="tag emerald">最高 ${maxRate}%</span>
+                    <span class="tag emerald">最高 ${escHtml(maxRate)}%</span>
                     <span class="tag ${days <= 14 ? "rose" : ""}">${days > 0 ? `剩 ${days} 天` : "屆期"}</span>
                   </div>
                 </div>
@@ -949,7 +1365,7 @@
                 <button class="btn-ghost btn-xs ${compared ? "brand-color" : ""}" data-toggle-compare="${escHtml(card.id)}">${compared ? "✓ 已選 PK" : "⚖ PK 比較"}</button>
                 <div class="btn-row">
                   <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
-                  <a class="btn-cta btn-xs" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">申辦 ↗</a>
+                  ${applyBtn}
                 </div>
               </div>
             </article>
@@ -966,271 +1382,173 @@
     });
   }
 
-  // ==================== 渲染分頁 3：我的錢包 & 封頂追蹤 ====================
-  async function toggleOwnedCard(cardId) {
-    const list = appState.userState.ownedCardIds;
-    const idx = list.indexOf(cardId);
-    if (idx >= 0) {
-      list.splice(idx, 1);
-      showToast("已從「我的錢包」移除卡片");
-    } else {
-      list.push(cardId);
-      showToast("✅ 已加入「我的錢包」");
-    }
-    await persistUserState();
-    renderAll();
+  // ==================== 渲染分頁 3：登錄與期限日曆 ====================
+  function clampDayInMonth(year, monthIndex, day) {
+    const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+    return Math.max(1, Math.min(day, lastDay));
   }
 
-  function renderWallet() {
-    const ownedCards = (appState.data.cards || []).filter((c) =>
-      appState.userState.ownedCardIds.includes(c.id)
-    );
-    const mk = currentMonthKey();
-    const monthLogs = appState.userState.spendLogs.filter((l) => l.monthKey === mk);
-    const totalSpend = monthLogs.reduce((s, l) => s + (Number(l.amount) || 0), 0);
-    const totalReward = monthLogs.reduce((s, l) => s + (Number(l.reward) || 0), 0);
-    const avgRate = totalSpend > 0 ? (totalReward / totalSpend) * 100 : 0;
-
-    let cappedWarnCount = 0;
-    ownedCards.forEach((card) => {
-      card.rules.forEach((rule) => {
-        if (rule.bonusCap) {
-          const used = getMonthlyUsedBonus(card.id, rule.id);
-          if (used / rule.bonusCap >= 0.8) cappedWarnCount++;
-        }
-      });
-    });
-
-    $("#walletCountBadge").textContent = String(ownedCards.length);
-    $("#statOwnedCards").textContent = String(ownedCards.length);
-    $("#statTotalCards").textContent = String((appState.data.cards || []).length);
-
-    $("#walletKpiCount").textContent = `${ownedCards.length} 張`;
-    $("#walletKpiSpend").textContent = `NT$ ${fmtNum(totalSpend, 0)}`;
-    $("#walletKpiReward").textContent = `NT$ ${fmtNum(totalReward, 0)}`;
-    $("#walletKpiAvgRate").textContent = `平均實質回饋率 ${avgRate.toFixed(2)}%`;
-    $("#walletKpiCapped").textContent = `${cappedWarnCount} 項`;
-
-    // 已持有卡片儀表板
-    const ownedEl = $("#walletOwnedSection");
-    if (ownedCards.length === 0) {
-      ownedEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
-        <h3>尚未選擇持有卡片</h3>
-        <p>請點擊下方卡片或按「一鍵套用熱門 4 卡組合」建立你的專屬錢包。</p>
-      </div>`;
-    } else {
-      ownedEl.innerHTML = ownedCards
-        .map((card) => {
-          const cappedRules = card.rules.filter((r) => r.bonusCap !== null && r.bonusCap !== undefined);
-          const planSelector = card.switchable
-            ? `
-              <div class="input-group">
-                <label>目前切換權益方案（影響提醒標示）</label>
-                <select class="select-input full" data-plan-select="${escHtml(card.id)}">
-                  ${(card.plans || [])
-                    .map(
-                      (p) =>
-                        `<option value="${escHtml(p)}" ${
-                          appState.userState.activePlans[card.id] === p ? "selected" : ""
-                        }>${escHtml(p)}</option>`
-                    )
-                    .join("")}
-                </select>
-              </div>
-            `
-            : "";
-
-          const capBars = cappedRules.length
-            ? cappedRules
-                .map((r) => {
-                  const used = getMonthlyUsedBonus(card.id, r.id);
-                  const spent = getMonthlyUsedSpend(card.id, r.id);
-                  const pct = Math.min(100, (used / r.bonusCap) * 100);
-                  const cls = pct >= 98 ? "danger" : pct >= 75 ? "warn" : "";
-                  const remBonus = Math.max(0, r.bonusCap - used);
-                  const remSpend = r.bonusRate > 0 ? Math.floor(remBonus / (r.bonusRate / 100)) : 0;
-                  return `
-                    <div class="cap-bar-wrap">
-                      <div class="cap-bar-meta">
-                        <strong>${escHtml(r.label)}</strong>
-                        <span class="tabular">${fmtNum(used, 0)} / ${fmtNum(r.bonusCap, 0)}</span>
-                      </div>
-                      <div class="progress-track"><div class="progress-fill ${cls}" style="width:${pct}%"></div></div>
-                      <div class="cap-bar-meta" style="margin-top:4px;margin-bottom:0;">
-                        <span>本月已刷 NT$${fmtNum(spent, 0)}</span>
-                        <span>${remBonus <= 0 ? "🔴 已封頂" : `還可刷約 NT$${fmtNum(remSpend, 0)}`}</span>
-                      </div>
-                    </div>
-                  `;
-                })
-                .join("")
-            : `<div class="side-desc" style="margin:0;">✨ 本卡主力權益無回饋上限，可安心刷！</div>`;
-
-          return `
-            <div class="wallet-card-box">
-              <div style="display:flex;gap:14px;align-items:center;">
-                ${cardVisualHtml(card, "sm")}
-                <div style="flex:1;min-width:0;">
-                  <h3>${escHtml(card.name)}</h3>
-                  <div class="section-sub">${escHtml(card.rewardType)} ｜ 效期至 ${escHtml(card.validTo)}</div>
-                </div>
-                <button class="btn-ghost btn-xs" data-toggle-owned="${escHtml(card.id)}">移除</button>
-              </div>
-              ${planSelector}
-              ${capBars}
-            </div>
-          `;
-        })
-        .join("");
-
-      $$("[data-plan-select]", ownedEl).forEach((sel) => {
-        sel.onchange = async () => {
-          appState.userState.activePlans[sel.dataset.planSelect] = sel.value;
-          await persistUserState();
-          renderFinderResults();
-          showToast(`已切換方案為「${sel.value}」`);
-        };
-      });
-      $$("[data-toggle-owned]", ownedEl).forEach((btn) => {
-        btn.onclick = () => toggleOwnedCard(btn.dataset.toggleOwned);
-      });
-    }
-
-    // 快速選擇卡片網格
-    const pickerEl = $("#walletPickerGrid");
-    pickerEl.innerHTML = (appState.data.cards || [])
-      .map((c) => {
-        const owned = appState.userState.ownedCardIds.includes(c.id);
-        return `
-          <div class="picker-pill ${owned ? "owned" : ""}" data-pick-card="${escHtml(c.id)}" role="button" tabindex="0">
-            <div>
-              <strong>${escHtml(c.name)}</strong>
-              <small>${escHtml(c.bank)} ｜ ${escHtml(c.rewardType)}</small>
-            </div>
-            <span style="font-weight:800;color:${owned ? "var(--gold)" : "var(--text-muted)"};">${owned ? "✓" : "＋"}</span>
-          </div>
-        `;
-      })
-      .join("");
-    $$("[data-pick-card]", pickerEl).forEach((el) => {
-      el.onclick = () => toggleOwnedCard(el.dataset.pickCard);
-    });
-
-    // 記帳明細表
-    const logsEl = $("#spendLogsContainer");
-    if (monthLogs.length === 0) {
-      logsEl.innerHTML = `<div class="empty-state" style="border:0;">本月尚無記帳紀錄。可在「刷卡神算」點擊任一張卡的「＋ 這筆刷這張」開始追蹤封頂額度！</div>`;
-    } else {
-      logsEl.innerHTML = `
-        <table class="logs-table">
-          <thead>
-            <tr>
-              <th>日期</th>
-              <th>刷卡項目</th>
-              <th>使用卡片</th>
-              <th>刷卡金額</th>
-              <th>實拿回饋</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${monthLogs
-              .map(
-                (log) => `
-              <tr>
-                <td class="tabular">${escHtml(log.date)}</td>
-                <td>${escHtml(log.query)}</td>
-                <td><strong>${escHtml(log.cardName)}</strong><br/><small style="color:var(--text-muted)">${escHtml(log.ruleLabel)}</small></td>
-                <td class="tabular">NT$${fmtNum(log.amount, 0)}</td>
-                <td class="tabular emerald">+NT$${fmtNum(log.reward, 0)}</td>
-                <td><button class="btn-ghost btn-xs danger-text" data-del-log="${escHtml(log.id)}">刪除</button></td>
-              </tr>
-            `
-              )
-              .join("")}
-          </tbody>
-        </table>
-      `;
-      $$("[data-del-log]", logsEl).forEach((btn) => {
-        btn.onclick = async () => {
-          appState.userState.spendLogs = appState.userState.spendLogs.filter(
-            (l) => l.id !== btn.dataset.delLog
-          );
-          await persistUserState();
-          renderAll();
-          showToast("已刪除該筆記帳紀錄");
-        };
-      });
-    }
+  function escIcsText(str) {
+    return String(str ?? "")
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
   }
 
-  // ==================== 渲染分頁 4：登錄與期限日曆 ====================
+  function fmtIcsLocalDateTime(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    const ss = String(dt.getSeconds()).padStart(2, "0");
+    return `${y}${m}${d}T${hh}${mm}${ss}`;
+  }
+
+  function fmtIcsUtcStamp(dt) {
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const d = String(dt.getUTCDate()).padStart(2, "0");
+    const hh = String(dt.getUTCHours()).padStart(2, "0");
+    const mm = String(dt.getUTCMinutes()).padStart(2, "0");
+    const ss = String(dt.getUTCSeconds()).padStart(2, "0");
+    return `${y}${m}${d}T${hh}${mm}${ss}Z`;
+  }
+
   function downloadRegistrationIcs(reg) {
     const now = new Date();
-    let targetDate;
-    if (reg.scheduleType === "monthly" && reg.dayOfMonth) {
-      targetDate = new Date(now.getFullYear(), now.getMonth(), reg.dayOfMonth);
-      if (targetDate < now) {
-        targetDate = new Date(now.getFullYear(), now.getMonth() + 1, reg.dayOfMonth);
+    let hh = 9;
+    let mm = 0;
+    if (typeof reg.time === "string" && reg.time.includes(":")) {
+      const parts = reg.time.split(":").map(Number);
+      if (Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+        hh = Math.max(0, Math.min(23, Math.floor(parts[0])));
+        mm = Math.max(0, Math.min(59, Math.floor(parts[1])));
       }
-    } else if (reg.nextDate) {
-      targetDate = new Date(reg.nextDate + "T00:00:00");
-    } else {
-      targetDate = new Date(now.getTime() + 86400000);
     }
 
-    const [hh, mm] = (reg.time || "09:00").includes(":")
-      ? reg.time.split(":").map(Number)
-      : [9, 0];
-    const y = targetDate.getFullYear();
-    const m = String(targetDate.getMonth() + 1).padStart(2, "0");
-    const d = String(targetDate.getDate()).padStart(2, "0");
-    const dtStart = `${y}${m}${d}T${String(hh).padStart(2, "0")}${String(mm).padStart(2, "0")}00`;
-    const dtEnd = `${y}${m}${d}T${String(hh).padStart(2, "0")}${String(Math.min(59, mm + 15)).padStart(2, "0")}00`;
+    let targetDate;
+    let rrule = "";
 
-    const ics = [
+    if (reg.scheduleType === "monthly" && reg.dayOfMonth) {
+      const day = Math.max(1, Math.min(31, Number(reg.dayOfMonth) || 1));
+      const thisDay = clampDayInMonth(now.getFullYear(), now.getMonth(), day);
+      targetDate = new Date(now.getFullYear(), now.getMonth(), thisDay, hh, mm, 0, 0);
+      // 當日尚未到達開放時間時，保留今天；已過時間才順延至下個月（防 29~31 日月底溢位）
+      if (targetDate <= now) {
+        const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const nextDay = clampDayInMonth(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), day);
+        targetDate = new Date(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), nextDay, hh, mm, 0, 0);
+      }
+      rrule = `RRULE:FREQ=MONTHLY`;
+    } else if (reg.scheduleType === "quarterly" && reg.nextDate) {
+      const parts = String(reg.nextDate).split("-").map(Number);
+      if (parts.length === 3 && parts.every(Number.isFinite)) {
+        let qYear = parts[0];
+        let qMonth = parts[1] - 1;
+        const origDay = parts[2];
+        targetDate = new Date(qYear, qMonth, clampDayInMonth(qYear, qMonth, origDay), hh, mm, 0, 0);
+        // 若 nextDate 已過期，自動以每 3 個月順延至下一季
+        let guard = 0;
+        while (targetDate <= now && guard < 40) {
+          qMonth += 3;
+          const rolled = new Date(qYear, qMonth, 1);
+          qYear = rolled.getFullYear();
+          qMonth = rolled.getMonth();
+          targetDate = new Date(qYear, qMonth, clampDayInMonth(qYear, qMonth, origDay), hh, mm, 0, 0);
+          guard++;
+        }
+      } else {
+        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hh, mm, 0, 0);
+      }
+      rrule = "RRULE:FREQ=MONTHLY;INTERVAL=3";
+    } else if (reg.scheduleType === "daily") {
+      targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if (targetDate <= now) {
+        targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hh, mm, 0, 0);
+      }
+      rrule = "RRULE:FREQ=DAILY";
+    } else {
+      targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, hh, mm, 0, 0);
+    }
+
+    // 結束時間 +15 分鐘（完整處理跨小時／跨日進位）
+    const endDate = new Date(targetDate.getTime() + 15 * 60 * 1000);
+    const dtStart = fmtIcsLocalDateTime(targetDate);
+    const dtEnd = fmtIcsLocalDateTime(endDate);
+    const dtStamp = fmtIcsUtcStamp(now);
+    const safeUrl = safeHttpUrl(reg.url);
+
+    const lines = [
       "BEGIN:VCALENDAR",
       "VERSION:2.0",
       "PRODID:-//CardPulse//TW Credit Card Reminder//ZH",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VTIMEZONE",
+      "TZID:Asia/Taipei",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+0800",
+      "TZOFFSETTO:+0800",
+      "TZNAME:CST",
+      "END:STANDARD",
+      "END:VTIMEZONE",
       "BEGIN:VEVENT",
-      `UID:${reg.id}-${dtStart}@cardpulse.local`,
-      `DTSTART:${dtStart}`,
-      `DTEND:${dtEnd}`,
-      `SUMMARY:【搶登提醒】${reg.title}`,
-      `DESCRIPTION:${reg.bank}｜${reg.reward}｜${reg.quota}｜登錄網址：${reg.url}`,
-      `URL:${reg.url}`,
+      `UID:${escIcsText(reg.id)}-${dtStart}@cardpulse.local`,
+      `DTSTAMP:${dtStamp}`,
+      `DTSTART;TZID=Asia/Taipei:${dtStart}`,
+      `DTEND;TZID=Asia/Taipei:${dtEnd}`,
+    ];
+    if (rrule) lines.push(rrule);
+    lines.push(
+      `SUMMARY:${escIcsText(`【搶登提醒】${reg.title}`)}`,
+      `DESCRIPTION:${escIcsText(`${reg.bank}｜${reg.reward}｜${reg.quota}${safeUrl ? `｜登錄網址：${safeUrl}` : ""}`)}`
+    );
+    if (safeUrl) lines.push(`URL:${safeUrl}`);
+    lines.push(
       "BEGIN:VALARM",
       "TRIGGER:-PT10M",
       "ACTION:DISPLAY",
-      `DESCRIPTION:10 分鐘後開放登錄：${reg.title}`,
+      `DESCRIPTION:${escIcsText(`10 分鐘後開放登錄：${reg.title}`)}`,
       "END:VALARM",
       "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
+      "END:VCALENDAR"
+    );
 
-    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+    const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = blobUrl;
     a.download = `${reg.id}-reminder.ics`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
-    showToast("📅 已匯出 .ics 行事曆檔（含前 10 分鐘鬧鐘提醒）！");
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+    showToast("📅 已匯出 .ics 行事曆檔（含台北時區與前 10 分鐘鬧鐘提醒）！");
   }
 
   function renderCalendar() {
-    const mk = currentMonthKey();
-    const doneList = appState.userState.registeredIds[mk] || [];
+    if (!appState.data) return;
+    const now = new Date();
     const regEl = $("#registrationList");
 
     regEl.innerHTML = (appState.data.registrations || [])
       .map((reg) => {
-        const isDone = doneList.includes(reg.id);
+        const isDone = isRegistrationDone(reg, now);
         const schedText =
           reg.scheduleType === "monthly"
             ? `每月 ${reg.dayOfMonth} 日 ${reg.time} 開放`
             : reg.scheduleType === "quarterly"
             ? `每季開放（下次 ${reg.nextDate} ${reg.time}）`
             : `每日提醒（${reg.time}）`;
+        const doneLabel =
+          reg.scheduleType === "quarterly"
+            ? "✓ 本季已登錄"
+            : reg.scheduleType === "daily"
+            ? "✓ 今日已確認"
+            : "✓ 本月已登錄";
+        const regLink = renderSafeLink(reg.url, "btn-primary btn-xs", "前往銀行登錄頁 ↗");
         return `
           <div class="reg-card ${isDone ? "done" : ""}">
             <div class="reg-top">
@@ -1240,7 +1558,7 @@
                     ${reg.priority === "high" ? "🔥 必搶高優" : reg.priority === "medium" ? "⚡ 建議登錄" : "日常確認"}
                   </span>
                   <span class="tag">${escHtml(schedText)}</span>
-                  ${isDone ? '<span class="tag emerald">✓ 本月已登錄</span>' : ""}
+                  ${isDone ? `<span class="tag emerald">${doneLabel}</span>` : ""}
                 </div>
                 <h3>${escHtml(reg.title)}</h3>
               </div>
@@ -1255,7 +1573,7 @@
               <span>📌 名額提醒：${escHtml(reg.quota)}</span>
             </div>
             <div class="btn-row">
-              <a class="btn-primary btn-xs" href="${escHtml(reg.url)}" target="_blank" rel="noopener noreferrer">前往銀行登錄頁 ↗</a>
+              ${regLink}
               <button class="btn-secondary btn-xs" data-export-ics="${escHtml(reg.id)}">📅 匯出行事曆提醒 (.ics)</button>
             </div>
           </div>
@@ -1265,14 +1583,17 @@
 
     $$("[data-toggle-reg]", regEl).forEach((chk) => {
       chk.onchange = async () => {
-        const list = appState.userState.registeredIds[mk] || [];
         const id = chk.dataset.toggleReg;
+        const reg = (appState.data.registrations || []).find((r) => r.id === id);
+        if (!reg) return;
+        const periodKey = getRegistrationPeriodKey(reg, new Date());
+        const list = [...(appState.userState.registeredIds[periodKey] || [])];
         if (chk.checked && !list.includes(id)) list.push(id);
         if (!chk.checked) {
-          const i = list.indexOf(id);
-          if (i >= 0) list.splice(i, 1);
+          const idx = list.indexOf(id);
+          if (idx >= 0) list.splice(idx, 1);
         }
-        appState.userState.registeredIds[mk] = list;
+        appState.userState.registeredIds[periodKey] = list;
         await persistUserState();
         renderCalendar();
         renderSidebar();
@@ -1286,7 +1607,6 @@
       };
     });
 
-    // 優惠有效日期倒數清單
     const expiryEl = $("#expiryList");
     const sortedCards = [...(appState.data.cards || [])].sort(
       (a, b) => daysUntil(a.validTo) - daysUntil(b.validTo)
@@ -1295,6 +1615,7 @@
       .map((card) => {
         const d = daysUntil(card.validTo);
         const cls = d <= 14 ? "urgent" : d <= 45 ? "soon" : "";
+        const officialLink = renderSafeLink(card.officialUrl, "btn-ghost btn-xs", "查官網 ↗");
         return `
           <div class="expiry-card">
             <div class="expiry-row">
@@ -1304,7 +1625,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="days-badge ${cls}">${d > 0 ? `剩 ${d} 天` : d === 0 ? "今日截止" : "已逾期"}</span>
-                <a class="btn-ghost btn-xs" href="${escHtml(card.officialUrl)}" target="_blank" rel="noopener noreferrer">查官網 ↗</a>
+                ${officialLink}
               </div>
             </div>
           </div>
@@ -1313,28 +1634,53 @@
       .join("");
   }
 
-  // ==================== 渲染分頁 5：實用工具箱 ====================
+  // ==================== 渲染分頁 4：實用工具箱 ====================
   function renderForeignCalculator() {
+    if (!appState.data) return;
     const cur = $("#fxCurrency").value;
-    const fxAmt = Math.max(1, Number($("#fxAmount").value) || 10000);
+    const rawFxStr = ($("#fxAmount").value || "").trim();
+    const fxAmt = Number(rawFxStr);
+    const summaryEl = $("#fxSummary");
+    const resultsEl = $("#fxResults");
+
+    if (!rawFxStr || !Number.isFinite(fxAmt) || fxAmt <= 0) {
+      summaryEl.innerHTML = `<div style="color:var(--text-secondary);">請輸入大於 0 的外幣消費金額以即時試算海外淨回饋。</div>`;
+      resultsEl.innerHTML = "";
+      return;
+    }
+
     const ratePerTwd = Number(appState.exchangeRates[cur]) || DEFAULT_RATES[cur] || 1;
     const twdAmount = fxAmt / ratePerTwd;
-    const fee15 = twdAmount * 0.015;
+    const foreignFeeRate = getForeignFeeRate();
+    const feeAmt = twdAmount * (foreignFeeRate / 100);
 
-    const queryMap = { JPY: "日本旅遊", KRW: "韓國", USD: "美國", EUR: "歐洲", THB: "泰國" };
-    const evals = evaluateAllCards(queryMap[cur] || "海外", twdAmount, {
-      scope: "all",
+    const fxCfg = FX_CURRENCY_MAP[cur] || { query: "海外", country: null };
+    const evals = evaluateAllCards(fxCfg.query, twdAmount, {
       netForeign: true,
+      hasAmount: true,
+      foreignOnly: true,
+      targetCountry: fxCfg.country,
+      noGeneralFallback: true,
     }).slice(0, 5);
 
-    $("#fxSummary").innerHTML = `
+    summaryEl.innerHTML = `
       <div>換算台幣約：<strong class="tabular gold">NT$ ${fmtNum(twdAmount, 0)}</strong></div>
-      <div>1.5% 海外交易手續費：<strong class="tabular danger-text">-NT$ ${fmtNum(fee15, 0)}</strong></div>
+      <div>${foreignFeeRate}% 海外交易手續費：<strong class="tabular danger-text">-NT$ ${fmtNum(feeAmt, 0)}</strong></div>
     `;
 
-    $("#fxResults").innerHTML = evals
-      .map(
-        (ev, idx) => `
+    if (evals.length === 0) {
+      resultsEl.innerHTML = `<div class="section-sub">目前無適用此幣別的海外刷卡規則。</div>`;
+      return;
+    }
+
+    resultsEl.innerHTML = evals
+      .map((ev, idx) => {
+        const subNote = ev.isFeeWaived
+          ? "免海外手續費"
+          : ev.rule.ntdPerMile
+          ? `約 ${fmtNum(ev.earnedMiles ?? 0, 0)} 哩估值`
+          : `淨回饋 ${ev.effectiveRate.toFixed(2)}%`;
+        return `
         <div class="fx-row">
           <div class="fx-row-left">
             ${cardVisualHtml(ev.card, "xxs")}
@@ -1347,99 +1693,163 @@
             <div class="tabular ${ev.netReward >= 0 ? "emerald" : "danger-text"}" style="font-weight:800;">
               淨賺 ${ev.netReward >= 0 ? "+" : ""}NT$${fmtNum(ev.netReward, 0)}
             </div>
-            <div class="tabular" style="font-size:0.74rem;color:var(--brand);">淨回饋 ${ev.effectiveRate.toFixed(2)}%</div>
+            <div class="tabular" style="font-size:0.74rem;color:var(--brand);">${escHtml(subNote)}（${ev.effectiveRate.toFixed(2)}%）</div>
           </div>
         </div>
-      `
-      )
+      `;
+      })
       .join("");
   }
 
   function renderSplitCalculator() {
+    if (!appState.data) return;
     const query = $("#splitQuery").value;
-    const total = Math.max(1000, Number($("#splitAmount").value) || 50000);
-    const evals = evaluateAllCards(query, total, { scope: "all", netForeign: true });
+    const rawSplitStr = ($("#splitAmount").value || "").trim();
+    const total = Number(rawSplitStr);
     const container = $("#splitResult");
 
+    if (!rawSplitStr || !Number.isFinite(total) || total <= 0) {
+      container.innerHTML = `<div class="section-sub">請輸入大於 0 的總消費金額（NT$）以計算最佳拆單組合。</div>`;
+      return;
+    }
+
+    const isForeignScenario = query === "日本旅遊" || query === "海外";
+    const splitOpts = {
+      netForeign: true,
+      hasAmount: true,
+      foreignOnly: isForeignScenario,
+      targetCountry: query === "日本旅遊" ? "日本" : null,
+      noGeneralFallback: isForeignScenario,
+    };
+
+    // 1. 取得在 total 金額下全體適用卡片之單刷排行
+    const evals = evaluateAllCards(query, total, splitOpts);
     if (evals.length < 2) {
       container.innerHTML = `<div class="section-sub">目前資料不足以進行雙卡拆刷分析。</div>`;
       return;
     }
 
-    const singleBest = evals[0];
-    // 尋找最佳兩卡拆刷組合：讓一張有上限的高回饋卡刷滿最佳上限，剩餘改刷另一張卡
+    // 僅在最精準分層內挑單刷最優與拆單候選，避免一般兜底壓過專屬通路
+    const topTier = evals[0].matchTier;
+    const eligibleCards = evals.filter((ev) => ev.matchTier >= Math.max(2, topTier - 1));
+    const pool = eligibleCards.length >= 2 ? eligibleCards : evals;
+    const singleBest = pool[0];
+
+    // 2. 建立第 1 張卡（高回饋有上限卡）的全量候選池，不受前 6 名截斷
+    const ctx = parseQueryContext(query, splitOpts.targetCountry);
+    const cappedCandidates = [];
+    for (const card of appState.data.cards || []) {
+      for (const rule of card.rules || []) {
+        if (rule.bonusCap === null || rule.bonusCap === undefined) continue;
+        const match = ruleMatchesContext(rule, ctx, {
+          foreignOnly: splitOpts.foreignOnly,
+          noGeneralFallback: splitOpts.noGeneralFallback,
+        });
+        if (!match.matched || match.tier < Math.max(2, topTier - 1)) continue;
+        const probe = calculateRuleReward(card, rule, total, true);
+        if (!probe.maxOptimalSpend || probe.maxOptimalSpend <= 0 || probe.maxOptimalSpend >= total) {
+          continue;
+        }
+        if (probe.maxOptimalSpend < (Number(rule.minSpend) || 0)) continue;
+        cappedCandidates.push({ card, rule, maxOptimalSpend: probe.maxOptimalSpend, matchTier: match.tier });
+      }
+    }
+
+    // 3. 遍歷所有「有上限高回饋規則 × 其他卡片剩餘金額最佳規則」尋找真正全域最優解
     let bestCombo = null;
-    for (let i = 0; i < Math.min(evals.length, 6); i++) {
-      const first = evals[i];
-      if (first.cap === null || !first.maxOptimalSpend || first.maxOptimalSpend >= total) continue;
+    for (const first of cappedCandidates) {
       const split1 = Math.max(0, Math.min(total, first.maxOptimalSpend));
       const split2 = total - split1;
       if (split1 <= 0 || split2 <= 0) continue;
 
       const r1 = calculateRuleReward(first.card, first.rule, split1, true);
-      for (let j = 0; j < Math.min(evals.length, 6); j++) {
-        if (i === j) continue;
-        const second = evals[j];
-        const r2 = calculateRuleReward(second.card, second.rule, split2, true);
-        const comboNet = r1.netReward + r2.netReward;
+      if (r1.netReward <= 0) continue;
+
+      // 在剩餘金額 split2 下找另一張不同卡的最佳回饋
+      const secondEvals = evaluateAllCards(query, split2, splitOpts);
+      for (const second of secondEvals) {
+        if (second.card.id === first.card.id) continue;
+        if (second.matchTier < Math.max(2, topTier - 1)) continue;
+        const comboNet = r1.netReward + second.netReward;
         if (!bestCombo || comboNet > bestCombo.comboNet) {
-          bestCombo = { first, second, split1, split2, r1, r2, comboNet };
+          bestCombo = { first, second, split1, split2, r1, r2: second, comboNet };
         }
+        break; // secondEvals 已排序，第一張不同卡即該分層最優
       }
     }
 
+    const formatPieceNote = (evalObj) => {
+      if (evalObj.rule.ntdPerMile) {
+        return `（哩程估值，約 ${fmtNum(evalObj.earnedMiles ?? 0, 0)} 哩）`;
+      }
+      return "";
+    };
+
     if (bestCombo && bestCombo.comboNet > singleBest.netReward + 5) {
       const gain = bestCombo.comboNet - singleBest.netReward;
+      const hasMiles = Boolean(bestCombo.first.rule.ntdPerMile || bestCombo.second.rule.ntdPerMile);
       container.innerHTML = `
         <div class="tags-row" style="margin-bottom:10px;">
-          <span class="tag emerald">💡 建議拆成 2 張卡刷！多賺 NT$${fmtNum(gain, 0)}</span>
+          <span class="tag emerald">💡 建議拆成 2 張卡刷！多賺約 NT$${fmtNum(gain, 0)}</span>
+          ${hasMiles ? '<span class="tag miles">🛫 含哩程卡估值</span>' : ""}
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;font-size:0.86rem;">
           <div>
-            <strong>第 1 筆：${escHtml(bestCombo.first.card.name)}</strong> 刷
+            <strong>第 1 筆：${escHtml(bestCombo.first.card.name)}</strong>（${escHtml(bestCombo.first.rule.label)}）刷
             <span class="tabular gold">NT$${fmtNum(bestCombo.split1, 0)}</span>
-            → 實拿 <span class="tabular emerald">+NT$${fmtNum(bestCombo.r1.netReward, 0)}</span>（剛好刷滿上限！）
+            → 實拿 <span class="tabular emerald">+NT$${fmtNum(bestCombo.r1.netReward, 0)}</span>${formatPieceNote(bestCombo.r1)}（剛好刷滿上限！）
           </div>
           <div>
-            <strong>第 2 筆：${escHtml(bestCombo.second.card.name)}</strong> 刷剩餘
+            <strong>第 2 筆：${escHtml(bestCombo.second.card.name)}</strong>（${escHtml(bestCombo.second.rule.label)}）刷剩餘
             <span class="tabular gold">NT$${fmtNum(bestCombo.split2, 0)}</span>
-            → 實拿 <span class="tabular emerald">+NT$${fmtNum(bestCombo.r2.netReward, 0)}</span>
+            → 實拿 <span class="tabular emerald">+NT$${fmtNum(bestCombo.r2.netReward, 0)}</span>${formatPieceNote(bestCombo.r2)}
           </div>
           <hr class="divider" />
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
             <span>拆刷合計回饋：<strong class="tabular emerald">+NT$${fmtNum(bestCombo.comboNet, 0)}</strong>（${((bestCombo.comboNet / total) * 100).toFixed(2)}%）</span>
             <span style="color:var(--text-muted);">單刷最優（${escHtml(singleBest.card.name)}）：NT$${fmtNum(singleBest.netReward, 0)}</span>
           </div>
+          ${hasMiles ? '<div style="font-size:0.74rem;color:var(--text-muted);">※ 含哩程卡以 1 哩 ≈ NT$0.5 估值換算，實際價值依兌換航線而異。</div>' : ""}
         </div>
       `;
     } else {
+      const isMiles = Boolean(singleBest.rule.ntdPerMile);
       container.innerHTML = `
         <div class="tags-row" style="margin-bottom:8px;">
           <span class="tag gold">✨ 免拆單！直接一卡刷到底最賺</span>
+          ${isMiles ? '<span class="tag miles">🛫 哩程卡估值</span>' : ""}
         </div>
         <div style="font-size:0.88rem;">
           本情境刷 <strong>NT$${fmtNum(total, 0)}</strong> 直接刷
           <strong class="gold">${escHtml(singleBest.card.name)}</strong>（${escHtml(singleBest.rule.label)}）
-          實拿 <strong class="tabular emerald">+NT$${fmtNum(singleBest.netReward, 0)}</strong>（${singleBest.effectiveRate.toFixed(2)}%）即為最優解！
+          實拿 <strong class="tabular emerald">+NT$${fmtNum(singleBest.netReward, 0)}</strong>${formatPieceNote(singleBest)}（${singleBest.effectiveRate.toFixed(2)}%）即為最優解！
         </div>
+        ${isMiles ? '<div style="font-size:0.74rem;color:var(--text-muted);margin-top:6px;">※ 哩程卡以 1 哩 ≈ NT$0.5 估值換算，實際價值依兌換航線而異。</div>' : ""}
       `;
     }
   }
 
   // ==================== Modal：卡片詳情 / PK 比較 / 新增自訂卡片 ====================
   function openCardDetailModal(cardId) {
+    if (!appState.data) return;
     const card = (appState.data.cards || []).find((c) => c.id === cardId);
     if (!card) return;
 
+    const applyBtn = renderSafeLink(card.applyUrl, "btn-cta", "立即前往官方申辦 ↗");
+    const officialBtn = renderSafeLink(card.officialUrl, "btn-secondary btn-sm", "查看銀行權益官網 ↗");
+    const regBtn = card.registerUrl
+      ? renderSafeLink(card.registerUrl, "btn-ghost btn-sm", "前往活動登錄專區 ↗")
+      : "";
+
     $("#detailModalTitle").textContent = `${card.name} — 完整權益與門檻`;
     $("#cardDetailBody").innerHTML = `
-      <div style="display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:start;">
+      <div class="detail-modal-grid">
         <div>
           ${cardVisualHtml(card, "lg")}
           <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
-            <a class="btn-cta" href="${escHtml(card.applyUrl)}" target="_blank" rel="noopener noreferrer">立即前往官方申辦 ↗</a>
-            <a class="btn-secondary btn-sm" href="${escHtml(card.officialUrl)}" target="_blank" rel="noopener noreferrer">查看銀行權益官網 ↗</a>
-            ${card.registerUrl ? `<a class="btn-ghost btn-sm" href="${escHtml(card.registerUrl)}" target="_blank" rel="noopener noreferrer">前往活動登錄專區 ↗</a>` : ""}
+            ${applyBtn}
+            ${officialBtn}
+            ${regBtn}
           </div>
         </div>
         <div>
@@ -1452,7 +1862,7 @@
           </div>
           ${
             card.newUserBonus
-              ? `<div class="cap-bar-wrap" style="border-color:var(--gold-border);margin-bottom:12px;">
+              ? `<div class="cap-bar-wrap" style="border-color:var(--brand-border);margin-bottom:12px;">
                   <strong class="gold">🎁 新戶首刷禮</strong>
                   <div style="font-size:0.84rem;margin-top:4px;">${escHtml(card.newUserBonus)}</div>
                  </div>`
@@ -1468,25 +1878,30 @@
                  </div>`
               : ""
           }
-          <strong style="font-size:0.86rem;">💎 回饋規則明細（共 ${card.rules.length} 項）</strong>
+          <strong style="font-size:0.86rem;">💎 回饋規則明細（共 ${(card.rules || []).length} 項）</strong>
           <div class="detail-rules-list">
-            ${card.rules
-              .map(
-                (r) => `
+            ${(card.rules || [])
+              .map((r) => {
+                const hasCap = r.bonusCap !== null && r.bonusCap !== undefined;
+                const capText = hasCap
+                  ? `${r.capMode === "total" ? "總回饋上限" : "加碼上限"} NT$${fmtNum(r.bonusCap)}/${r.capPeriod === "quarterly" ? "季" : "月"}`
+                  : "無上限";
+                return `
               <div class="detail-rule-box">
                 <div style="display:flex;justify-content:space-between;gap:10px;">
                   <strong>${escHtml(r.label)}</strong>
-                  <span class="tabular emerald" style="font-weight:800;">${r.rate}%</span>
+                  <span class="tabular emerald" style="font-weight:800;">${escHtml(r.rate)}%</span>
                 </div>
                 <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">${escHtml(r.note)}</div>
                 <div class="tags-row" style="margin-top:6px;">
-                  <span class="tag">${r.bonusCap ? `加碼上限 NT$${fmtNum(r.bonusCap)}/${r.capPeriod === "quarterly" ? "季" : "月"}` : "無上限"}</span>
+                  <span class="tag">${capText}</span>
+                  ${r.foreignFeeWaived ? '<span class="tag emerald">免 1.5% 海外費</span>' : ""}
                   ${r.requiresRegistration ? '<span class="tag amber">需登錄</span>' : ""}
                   ${r.minSpend ? `<span class="tag">低消 NT$${fmtNum(r.minSpend)}</span>` : ""}
                 </div>
               </div>
-            `
-              )
+            `;
+              })
               .join("")}
           </div>
           ${
@@ -1520,6 +1935,11 @@
   }
 
   function renderCompareDock() {
+    if (!appState.data) return;
+    // 清理可能已不存在的 compareIds
+    const validIds = new Set((appState.data.cards || []).map((c) => c.id));
+    appState.compareIds = appState.compareIds.filter((id) => validIds.has(id));
+
     const dock = $("#compareDock");
     if (appState.compareIds.length === 0) {
       dock.classList.add("hidden");
@@ -1531,7 +1951,7 @@
       .map((id) => {
         const c = (appState.data.cards || []).find((x) => x.id === id);
         if (!c) return "";
-        return `<span class="compare-chip">${escHtml(c.name)} <button data-rm-cmp="${escHtml(id)}">✕</button></span>`;
+        return `<span class="compare-chip">${escHtml(c.name)} <button data-rm-cmp="${escHtml(id)}" aria-label="移除 ${escHtml(c.name)}">✕</button></span>`;
       })
       .join("");
     $$("[data-rm-cmp]", itemsEl).forEach((b) => {
@@ -1540,91 +1960,124 @@
   }
 
   function openCompareModal() {
+    if (!appState.data) return;
     const cards = appState.compareIds
-      .map((id) => appState.data.cards.find((c) => c.id === id))
+      .map((id) => (appState.data.cards || []).find((c) => c.id === id))
       .filter(Boolean);
     if (cards.length < 2) {
       showToast("請至少勾選 2 張卡片進行並排比較！");
       return;
     }
 
-    const maxRate = (c) => Math.max(...c.rules.map((r) => Number(r.rate) || 0), 0);
+    const maxRate = (c) => Math.max(...(c.rules || []).map((r) => Number(r.rate) || 0), 0);
     const rows = [
       { label: "卡片外觀", render: (c) => cardVisualHtml(c, "sm") },
       { label: "發卡銀行 / 組織", render: (c) => `${escHtml(c.bank)}<br/><small>${escHtml(c.network)}</small>` },
-      { label: "最高回饋率", render: (c) => `<strong class="tabular emerald" style="font-size:1.15rem;">${maxRate(c)}%</strong>` },
+      { label: "最高回饋率", render: (c) => `<strong class="tabular emerald" style="font-size:1.15rem;">${escHtml(maxRate(c))}%</strong>` },
       { label: "回饋型態", render: (c) => escHtml(c.rewardType) },
-      { label: "是否需切換權益", render: (c) => (c.switchable ? `是（${(c.plans || []).join(" / ")}）` : "免切換") },
+      {
+        label: "是否需切換權益",
+        render: (c) =>
+          c.switchable ? `是（${(c.plans || []).map((p) => escHtml(p)).join(" / ")}）` : "免切換",
+      },
       { label: "權益有效期限", render: (c) => `<span class="tabular">${escHtml(c.validTo)}</span>` },
       { label: "免年費門檻", render: (c) => escHtml(c.feeWaiver || "-") },
       { label: "核心優勢", render: (c) => escHtml(c.tagline) },
       {
         label: "主力規則",
         render: (c) =>
-          c.rules
+          (c.rules || [])
             .slice(0, 3)
-            .map((r) => `• ${escHtml(r.label)} (<strong>${r.rate}%</strong>)`)
+            .map((r) => `• ${escHtml(r.label)} (<strong>${escHtml(r.rate)}%</strong>)`)
             .join("<br/>"),
       },
       {
         label: "官方申辦",
-        render: (c) =>
-          `<a class="btn-primary btn-xs" href="${escHtml(c.applyUrl)}" target="_blank" rel="noopener noreferrer">前往申辦 ↗</a>`,
+        render: (c) => renderSafeLink(c.applyUrl, "btn-primary btn-xs", "前往申辦 ↗") || "—",
       },
     ];
 
     $("#compareModalBody").innerHTML = `
-      <table class="compare-table">
-        <thead>
-          <tr>
-            <th>比較項目</th>
-            ${cards.map((c) => `<th style="width:auto;color:var(--text);font-size:0.95rem;">${escHtml(c.name)}</th>`).join("")}
-          </tr>
-        </thead>
-        <tbody>
-          ${rows
-            .map(
-              (row) => `
+      <div class="compare-table-wrap">
+        <table class="compare-table">
+          <thead>
             <tr>
-              <th>${row.label}</th>
-              ${cards.map((c) => `<td>${row.render(c)}</td>`).join("")}
+              <th>比較項目</th>
+              ${cards.map((c) => `<th style="width:auto;color:var(--text);font-size:0.95rem;">${escHtml(c.name)}</th>`).join("")}
             </tr>
-          `
-            )
-            .join("")}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                (row) => `
+              <tr>
+                <th>${row.label}</th>
+                ${cards.map((c) => `<td>${row.render(c)}</td>`).join("")}
+              </tr>
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
     `;
     $("#compareModal").classList.remove("hidden");
   }
 
   async function handleSaveCustomCard(e) {
     e.preventDefault();
+    if (!appState.data) return;
+
     const name = $("#fCardName").value.trim();
     const bank = $("#fCardBank").value.trim();
     const network = $("#fCardNetwork").value;
     const rewardType = $("#fRewardType").value.trim() || "現金回饋";
     const tagline = $("#fTagline").value.trim();
     const validTo = $("#fValidTo").value || "2027-06-30";
-    const applyUrl = $("#fApplyUrl").value.trim();
+    const applyUrlRaw = $("#fApplyUrl").value.trim();
     const ruleLabel = $("#fRuleLabel").value.trim();
     const ruleCategory = $("#fRuleCategory").value;
+
+    if (!name || !bank || !tagline || !ruleLabel) {
+      showToast("⚠️ 請填寫完整的卡片名稱、銀行、特色與優惠項目（不可為空白）");
+      return;
+    }
+
+    const applyUrl = safeHttpUrl(applyUrlRaw);
+    if (!applyUrl) {
+      showToast("⚠️ 官方申請網站請輸入有效的 http:// 或 https:// 網址");
+      $("#fApplyUrl").focus();
+      return;
+    }
+
     const merchants = $("#fRuleMerchants")
       .value.split(/[,，、]/)
       .map((s) => s.trim())
       .filter(Boolean);
-    const rate = Number($("#fRuleRate").value) || 0;
-    const baseRate = Math.min(rate, Number($("#fRuleBaseRate").value) || 0);
+
+    const rateParsed = Number($("#fRuleRate").value);
+    const rate = Math.max(0, Math.min(50, Number.isFinite(rateParsed) ? rateParsed : 0));
+
+    const baseRaw = $("#fRuleBaseRate").value.trim();
+    const baseParsed = baseRaw === "" ? 0 : Number(baseRaw);
+    const baseRate = Math.max(0, Math.min(rate, Number.isFinite(baseParsed) ? baseParsed : 0));
     const bonusRate = Math.max(0, Number((rate - baseRate).toFixed(2)));
+
     const capRaw = $("#fRuleCap").value.trim();
-    const bonusCap = capRaw === "" ? null : Number(capRaw);
-    const minSpend = Number($("#fMinSpend").value) || 0;
+    const capParsed = capRaw === "" ? null : Number(capRaw);
+    const bonusCap =
+      capParsed !== null && Number.isFinite(capParsed) ? Math.max(0, capParsed) : null;
+
+    const minSpendParsed = Number($("#fMinSpend").value);
+    const minSpend = Math.max(0, Number.isFinite(minSpendParsed) ? minSpendParsed : 0);
+
     const feeWaiver = $("#fFeeWaiver").value.trim() || "電子帳單免年費";
     const requiresRegistration = $("#fRequiresReg").checked;
     const isForeign = $("#fIsForeign").checked;
 
+    const uid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newCard = {
-      id: "custom-" + Date.now(),
+      id: `custom-${uid}`,
       name,
       bank,
       network,
@@ -1647,7 +2100,7 @@
       pitfalls: [],
       rules: [
         {
-          id: "custom-rule-" + Date.now(),
+          id: `custom-rule-${uid}`,
           label: ruleLabel,
           plan: null,
           categories: [ruleCategory],
@@ -1662,17 +2115,17 @@
           requiresRegistration,
           requiresHighAsset: false,
           isForeign,
-          note: `自訂規則：總回饋 ${rate}%（基礎 ${baseRate}% + 加碼 ${bonusRate}%${bonusCap ? `，上限 NT$${bonusCap}` : "，無上限"}）。`,
+          note: `自訂規則：總回饋 ${rate}%（基礎 ${baseRate}% + 加碼 ${bonusRate}%${bonusCap !== null ? `，上限 NT$${bonusCap}` : "，無上限"}）。`,
         },
         {
-          id: "custom-gen-" + Date.now(),
+          id: `custom-gen-${uid}`,
           label: "一般消費基礎回饋",
           plan: null,
           categories: ["general"],
           merchants: [],
           paymentMethods: ["實體卡"],
-          rate: baseRate || 1.0,
-          baseRate: baseRate || 1.0,
+          rate: baseRate,
+          baseRate,
           bonusRate: 0,
           bonusCap: null,
           capPeriod: "monthly",
@@ -1680,7 +2133,7 @@
           requiresRegistration: false,
           requiresHighAsset: false,
           isForeign: false,
-          note: "一般消費無上限。",
+          note: baseRate > 0 ? `一般消費 ${baseRate}% 無上限。` : "一般消費 0% 回饋。",
         },
       ],
     };
@@ -1696,6 +2149,8 @@
 
   // ==================== 全部畫面統一渲染 ====================
   function renderAll() {
+    if (!appState.data) return;
+    populateDirectoryFilters();
     renderScenarioChips();
     renderFinderResults();
     renderSidebar();
@@ -1716,6 +2171,12 @@
   function applyTheme(theme, persist = false) {
     const normalized = theme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", normalized);
+
+    const metaTheme = $("#themeColorMeta");
+    if (metaTheme) {
+      metaTheme.setAttribute("content", normalized === "dark" ? "#0c1118" : "#ffffff");
+    }
+
     const btn = $("#themeToggleBtn");
     const icon = $("#themeIcon");
     if (icon) icon.textContent = normalized === "dark" ? "☀" : "☾";
@@ -1742,7 +2203,6 @@
       applyTheme(getSystemTheme(), false);
     }
 
-    // 若使用者未手動固定主題，跟隨系統日夜切換
     if (window.matchMedia) {
       const mq = window.matchMedia("(prefers-color-scheme: dark)");
       const onSystemChange = (e) => {
@@ -1765,14 +2225,25 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function closeAllModals() {
+    $$(".modal-backdrop:not(.hidden)").forEach((el) => el.classList.add("hidden"));
+  }
+
   function bindEvents() {
-    // 導覽分頁
+    // 導覽分頁與 Brand 鍵盤操作
     $$(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
-    $("#brandHome").addEventListener("click", () => switchTab("finder"));
+    const brandHome = $("#brandHome");
+    brandHome.addEventListener("click", () => switchTab("finder"));
+    brandHome.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        switchTab("finder");
+      }
+    });
 
-    // 主題切換（明確反轉當前實際主題並儲存）
+    // 主題切換
     $("#themeToggleBtn").addEventListener("click", () => {
       const cur = document.documentElement.getAttribute("data-theme") || getSystemTheme();
       const next = cur === "dark" ? "light" : "dark";
@@ -1813,15 +2284,7 @@
       });
     });
 
-    // 範圍 & 篩選開關
-    $$(".seg-btn[data-scope]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        appState.scope = btn.dataset.scope;
-        $$(".seg-btn[data-scope]").forEach((b) => b.classList.toggle("active", b === btn));
-        renderFinderResults();
-      });
-    });
-
+    // 篩選開關
     ["#filterNoReg", "#filterNoHighAsset", "#filterNoCap", "#filterNetForeign"].forEach((id) => {
       $(id).addEventListener("change", renderFinderResults);
     });
@@ -1844,7 +2307,6 @@
       $("#filterNoHighAsset").checked = false;
       $("#filterNoCap").checked = false;
       $("#filterNetForeign").checked = true;
-      appState.scope = "all";
       renderScenarioChips();
       renderFinderResults();
     });
@@ -1891,6 +2353,13 @@
         if (e.target === backdrop) backdrop.classList.add("hidden");
       });
     });
+
+    // 鍵盤 Escape 關閉開啟中的 Modal
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeAllModals();
+      }
+    });
   }
 
   // ==================== 進入 APP 啟動進場動畫控制 ====================
@@ -1907,10 +2376,19 @@
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const minDuration = prefersReduced ? 180 : 1180;
     let dismissed = false;
+    let failsafeTimer = null;
+
+    const onKeySkip = (e) => {
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") {
+        dismissNow();
+      }
+    };
 
     const dismissNow = () => {
       if (dismissed) return;
       dismissed = true;
+      if (failsafeTimer) clearTimeout(failsafeTimer);
+      document.removeEventListener("keydown", onKeySkip);
       splash.classList.add("is-leaving");
       document.body.classList.remove("app-booting");
       document.body.classList.add("app-ready");
@@ -1919,18 +2397,15 @@
       }, 480);
     };
 
-    // 輕觸任意處可立即略過啟動動畫
     splash.addEventListener("click", dismissNow, { once: true });
-
-    // 保險計時器：避免異常情況卡在啟動畫面
-    const failsafeTimer = setTimeout(dismissNow, 2600);
+    document.addEventListener("keydown", onKeySkip);
+    failsafeTimer = setTimeout(dismissNow, 2600);
 
     return {
       finish: () => {
         const elapsed = performance.now() - startTime;
         const wait = Math.max(0, minDuration - elapsed);
         setTimeout(() => {
-          clearTimeout(failsafeTimer);
           dismissNow();
         }, wait);
       },
@@ -1945,6 +2420,23 @@
     try {
       await loadInitialData();
       renderAll();
+    } catch (err) {
+      console.error("[CardPulse] 初始化載入失敗:", err);
+      const lastUpdated = $("#lastUpdatedLabel");
+      if (lastUpdated) lastUpdated.textContent = "資料載入失敗，請檢查連線或使用本機伺服器開啟";
+      const rateEl = $("#rateTicker");
+      if (rateEl) rateEl.textContent = "無法取得匯率資料";
+      const listEl = $("#resultsList");
+      if (listEl) {
+        listEl.className = "results-list";
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <h3>⚠️ 無法載入信用卡資料庫</h3>
+            <p>${escHtml(err?.message || "請確認網路連線，或透過 start.bat 啟動本機伺服器後重新整理。")}</p>
+          </div>
+        `;
+      }
+      showToast("⚠️ 資料庫載入失敗，請重新整理頁面。");
     } finally {
       splashCtrl.finish();
     }
