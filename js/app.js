@@ -81,6 +81,7 @@
     activeTab: "finder",
     finderView: "list", // 'list' | 'grid'
     dirView: "list", // 'list' | 'grid'
+    showUnrelated: false,
     compareIds: [],
     userState: {
       registeredIds: {}, // { "2026-12": [...], "2026-Q4": [...], "2026-12-25": [...] }
@@ -974,6 +975,7 @@
       btn.addEventListener("click", () => {
         $("#searchQuery").value = btn.dataset.query;
         $("#clearSearchBtn").classList.remove("hidden");
+        appState.showUnrelated = false;
         renderScenarioChips();
         renderFinderResults();
       });
@@ -999,9 +1001,11 @@
 
     const results = evaluateAllCards(query, calcAmount, opts);
     const foreignFeeRate = getForeignFeeRate();
+    const isSpecificQuery = !results.ctx.isGeneralOnly;
+    const relevantResults = isSpecificQuery ? results.filter((r) => r.matchTier >= 2) : results;
+    const unrelatedResults = isSpecificQuery ? results.filter((r) => r.matchTier <= 1) : [];
 
     const listEl = $("#resultsList");
-    listEl.className = appState.finderView === "grid" ? "results-grid" : "results-list";
 
     $("#resultsHeading").textContent = query
       ? hasAmount
@@ -1013,6 +1017,8 @@
 
     if (hasInvalidAmount) {
       $("#resultsSubtitle").textContent = `金額需大於 0，目前先依回饋率由高到低排序（共 ${results.length} 張）`;
+    } else if (isSpecificQuery && relevantResults.length > 0 && unrelatedResults.length > 0) {
+      $("#resultsSubtitle").textContent = `找到 ${relevantResults.length} 張相關推薦卡，另將 ${unrelatedResults.length} 張一般消費卡區隔列示於下方${opts.netForeign ? `（海外已扣 ${foreignFeeRate}% 手續費，免費卡除外）` : ""}`;
     } else {
       $("#resultsSubtitle").textContent = hasAmount
         ? `共 ${results.length} 張適用卡片，依精準度與實拿回饋排序${opts.netForeign ? `（海外已扣 ${foreignFeeRate}% 手續費，免費卡除外）` : ""}`
@@ -1030,170 +1036,231 @@
       return;
     }
 
-    const fallbackBanner = results.isFallbackOnly
-      ? `<div class="fallback-notice" style="grid-column:1/-1;">
-          ℹ️ 查無「<strong>${escHtml(query)}</strong>」的專屬加碼通路，以下顯示一般消費推薦排行。
-        </div>`
-      : "";
+    const renderResultCard = (item, idx, isUnrelated = false) => {
+      const { card, rule } = item;
+      const rank = idx + 1;
+      const daysLeft = daysUntil(card.validTo);
+      const displayRate = hasAmount ? item.effectiveRate : item.displayNetRate;
+      const capPeriodLabel = rule.capPeriod === "quarterly" ? "季" : "月";
 
-    const cardsHtml = results
-      .map((item, idx) => {
-        const { card, rule } = item;
-        const rank = idx + 1;
-        const daysLeft = daysUntil(card.validTo);
-        const displayRate = hasAmount ? item.effectiveRate : item.displayNetRate;
-        const capPeriodLabel = rule.capPeriod === "quarterly" ? "季" : "月";
-
-        let capLine = "";
-        if (hasAmount && item.cap !== null) {
-          const pct =
-            item.cap > 0
-              ? Math.min(100, (item.capUsedAmount / item.cap) * 100)
-              : item.meetsMinSpend && item.spend > 0
-              ? 100
-              : 0;
-          const barClass = pct >= 98 ? "danger" : pct >= 75 ? "warn" : "";
-          let statusText = "";
-          if (!item.meetsMinSpend) {
-            statusText = `未達低消 NT$${fmtNum(rule.minSpend)}（達門檻可刷約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}）`;
-          } else if (item.willExceedCap) {
-            statusText = `⚠️ 超額！封頂消費上限約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}`;
-          } else {
-            statusText = `尚可刷約 NT$${fmtNum(Math.max(0, (item.maxOptimalSpend ?? 0) - item.spend))}`;
-          }
-          capLine = `
-            <div class="cap-inline">
-              <div class="cap-inline-track"><div class="progress-fill ${barClass}" style="width:${pct.toFixed(1)}%"></div></div>
-              <span>${capPeriodLabel}上限 ${fmtNum(item.capUsedAmount, 0)}/${fmtNum(item.cap, 0)}</span>
-              <span class="${!item.meetsMinSpend || item.willExceedCap ? "danger-text" : "emerald"}" style="font-weight:700;">
-                ${statusText}
-              </span>
-              ${item.foreignFee > 0 ? `<span style="color:var(--text-muted)">（已扣海外費 NT$${fmtNum(item.foreignFee, 0)}）</span>` : ""}
-              ${item.isFeeWaived && opts.netForeign ? `<span class="emerald" style="font-weight:600;">（免 ${foreignFeeRate}% 海外手續費）</span>` : ""}
-            </div>
-          `;
-        } else if (hasAmount && item.foreignFee > 0) {
-          capLine = `<div class="cap-inline"><span>${escHtml(rule.note)}（已扣 ${foreignFeeRate}% 海外手續費 NT$${fmtNum(item.foreignFee, 0)}）</span></div>`;
-        } else if (hasAmount && item.isFeeWaived && opts.netForeign) {
-          capLine = `<div class="cap-inline"><span class="emerald" style="font-weight:600;">✨ 本卡享免 ${foreignFeeRate}% 海外手續費優惠</span><span>${escHtml(rule.note)}</span></div>`;
-        }
-
-        const tags = [];
-        if (rule.ntdPerMile) {
-          tags.push(`<span class="tag miles">🛫 NT$${escHtml(rule.ntdPerMile)}/哩</span>`);
-        }
-        if (rule.foreignFeeWaived) {
-          tags.push(`<span class="tag emerald">免1.5%費</span>`);
-        }
-        if (rule.plan) {
-          tags.push(`<span class="tag sky">${escHtml(rule.plan)}</span>`);
-        }
-        if (item.cap === null) {
-          tags.push(`<span class="tag emerald">無上限</span>`);
+      let capLine = "";
+      if (hasAmount && item.cap !== null) {
+        const pct =
+          item.cap > 0
+            ? Math.min(100, (item.capUsedAmount / item.cap) * 100)
+            : item.meetsMinSpend && item.spend > 0
+            ? 100
+            : 0;
+        const barClass = pct >= 98 ? "danger" : pct >= 75 ? "warn" : "";
+        let statusText = "";
+        if (!item.meetsMinSpend) {
+          statusText = `未達低消 NT$${fmtNum(rule.minSpend)}（達門檻可刷約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}）`;
+        } else if (item.willExceedCap) {
+          statusText = `⚠️ 超額！封頂消費上限約 NT$${fmtNum(item.maxOptimalSpend ?? 0)}`;
         } else {
-          tags.push(`<span class="tag">${capPeriodLabel}上限 ${fmtNum(item.cap)}</span>`);
+          statusText = `尚可刷約 NT$${fmtNum(Math.max(0, (item.maxOptimalSpend ?? 0) - item.spend))}`;
         }
-        if (rule.requiresRegistration) {
-          tags.push(`<span class="tag amber">需登錄</span>`);
-        }
-        if (rule.requiresHighAsset) {
-          tags.push(`<span class="tag rose">資產門檻</span>`);
-        }
-        if (rule.minSpend > 0) {
-          tags.push(`<span class="tag ${!hasAmount || item.meetsMinSpend ? "" : "rose"}">低消 $${fmtNum(rule.minSpend)}</span>`);
-        }
-        tags.push(`<span class="tag ${daysLeft <= 14 ? "rose" : ""}">至 ${escHtml((card.validTo || "").slice(5))}</span>`);
+        capLine = `
+          <div class="cap-inline">
+            <div class="cap-inline-track"><div class="progress-fill ${barClass}" style="width:${pct.toFixed(1)}%"></div></div>
+            <span>${capPeriodLabel}上限 ${fmtNum(item.capUsedAmount, 0)}/${fmtNum(item.cap, 0)}</span>
+            <span class="${!item.meetsMinSpend || item.willExceedCap ? "danger-text" : "emerald"}" style="font-weight:700;">
+              ${statusText}
+            </span>
+            ${item.foreignFee > 0 ? `<span style="color:var(--text-muted)">（已扣海外費 NT$${fmtNum(item.foreignFee, 0)}）</span>` : ""}
+            ${item.isFeeWaived && opts.netForeign ? `<span class="emerald" style="font-weight:600;">（免 ${foreignFeeRate}% 海外手續費）</span>` : ""}
+          </div>
+        `;
+      } else if (hasAmount && item.foreignFee > 0) {
+        capLine = `<div class="cap-inline"><span>${escHtml(rule.note)}（已扣 ${foreignFeeRate}% 海外手續費 NT$${fmtNum(item.foreignFee, 0)}）</span></div>`;
+      } else if (hasAmount && item.isFeeWaived && opts.netForeign) {
+        capLine = `<div class="cap-inline"><span class="emerald" style="font-weight:600;">✨ 本卡享免 ${foreignFeeRate}% 海外手續費優惠</span><span>${escHtml(rule.note)}</span></div>`;
+      }
 
-        const applyBtn = renderSafeLink(card.applyUrl, "btn-cta btn-xs", "官網申辦 ↗");
+      const tags = [];
+      if (isUnrelated) {
+        tags.push(`<span class="tag">非專屬項目</span>`);
+      }
+      if (rule.ntdPerMile) {
+        tags.push(`<span class="tag miles">🛫 NT$${escHtml(rule.ntdPerMile)}/哩</span>`);
+      }
+      if (rule.foreignFeeWaived) {
+        tags.push(`<span class="tag emerald">免1.5%費</span>`);
+      }
+      if (rule.plan) {
+        tags.push(`<span class="tag sky">${escHtml(rule.plan)}</span>`);
+      }
+      if (item.cap === null) {
+        tags.push(`<span class="tag emerald">無上限</span>`);
+      } else {
+        tags.push(`<span class="tag">${capPeriodLabel}上限 ${fmtNum(item.cap)}</span>`);
+      }
+      if (rule.requiresRegistration) {
+        tags.push(`<span class="tag amber">需登錄</span>`);
+      }
+      if (rule.requiresHighAsset) {
+        tags.push(`<span class="tag rose">資產門檻</span>`);
+      }
+      if (rule.minSpend > 0) {
+        tags.push(`<span class="tag ${!hasAmount || item.meetsMinSpend ? "" : "rose"}">低消 $${fmtNum(rule.minSpend)}</span>`);
+      }
+      tags.push(`<span class="tag ${daysLeft <= 14 ? "rose" : ""}">至 ${escHtml((card.validTo || "").slice(5))}</span>`);
 
-        if (appState.finderView === "grid") {
-          return `
-            <article class="result-grid-card ${rank === 1 ? "rank-1" : ""}">
-              <div class="result-grid-head">
-                ${cardVisualHtml(card, "xs")}
-                <div style="min-width:0;flex:1;">
-                  <div class="result-title-row">
-                    <span class="rank-badge ${rank === 1 ? "crown" : ""}">${rank === 1 ? "👑 最推薦" : `#${rank}`}</span>
-                  </div>
-                  <div class="card-name" style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(card.name)}</div>
-                </div>
-              </div>
-              <div class="rule-label" style="margin:0;" title="${escHtml(rule.note)}">${escHtml(rule.label)}</div>
-              <div class="result-grid-metrics">
-                ${
-                  hasAmount
-                    ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${
-                        rule.ntdPerMile
-                          ? `${fmtNum(item.earnedMiles ?? 0, 0)} 哩`
-                          : `${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}`
-                      }</strong>
-                       <span class="tabular brand-color" style="font-size:0.76rem;font-weight:700;">${
-                         rule.ntdPerMile
-                           ? `估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(1)}%)`
-                           : `實質 ${displayRate.toFixed(2)}%`
-                       }</span>`
-                    : `<strong class="tabular emerald" style="font-size:1.06rem;">${
-                        rule.ntdPerMile ? `NT$${escHtml(rule.ntdPerMile)}/哩` : `${displayRate.toFixed(1)}%`
-                      }</strong>
-                       <span style="font-size:0.72rem;color:var(--text-muted);">${
-                         rule.ntdPerMile ? `等效 ${displayRate.toFixed(1)}%` : escHtml(card.rewardType)
-                       }</span>`
-                }
-              </div>
-              <div class="tags-row">${tags.slice(0, 4).join("")}</div>
-              <div class="result-grid-actions">
-                <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
-                ${applyBtn}
-              </div>
-            </article>
-          `;
-        }
+      const applyBtn = renderSafeLink(card.applyUrl, "btn-cta btn-xs", "官網申辦 ↗");
+      const badgeHtml = isUnrelated
+        ? `<span class="rank-badge unrelated-badge">一般</span>`
+        : `<span class="rank-badge ${rank === 1 ? "crown" : ""}">${rank === 1 ? "👑 最推薦" : `#${rank}`}</span>`;
+      const extraCls = isUnrelated ? "is-unrelated" : rank === 1 ? "rank-1" : "";
 
+      if (appState.finderView === "grid") {
         return `
-          <article class="result-card ${rank === 1 ? "rank-1" : ""}">
-            <div class="result-row-main">
-              ${cardVisualHtml(card, "sm")}
-              <div class="result-info">
+          <article class="result-grid-card ${extraCls}">
+            <div class="result-grid-head">
+              ${cardVisualHtml(card, "xs")}
+              <div style="min-width:0;flex:1;">
                 <div class="result-title-row">
-                  <span class="rank-badge ${rank === 1 ? "crown" : ""}">${rank === 1 ? "👑 最推薦" : `#${rank}`}</span>
-                  <span class="card-name">${escHtml(card.name)}</span>
+                  ${badgeHtml}
                 </div>
-                <div class="rule-label" title="${escHtml(rule.note)}">${escHtml(rule.label)}</div>
-                <div class="tags-row">${tags.join("")}</div>
-              </div>
-              <div class="result-metrics">
-                ${
-                  hasAmount
-                    ? rule.ntdPerMile
-                      ? `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">${fmtNum(item.earnedMiles ?? 0, 0)} 哩</div>
-                         <div class="effective-rate">估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(2)}%)</div>
-                         <div class="reward-unit">${item.willExceedCap ? "已達加碼上限 ｜ " : ""}NT$${escHtml(rule.ntdPerMile)}/哩 ｜ 1哩≈$${escHtml(card.pointValue || 0.5)}</div>`
-                      : `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
-                           ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
-                         </div>
-                         <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
-                         <div class="reward-unit">${escHtml(card.rewardType)} (${escHtml(rule.rate)}%)</div>`
-                    : rule.ntdPerMile
-                    ? `<div class="reward-amount">NT$${escHtml(rule.ntdPerMile)}/哩</div>
-                       <div class="effective-rate">等效 ${displayRate.toFixed(1)}%${item.shouldChargeForeignFee ? " (扣海外費)" : ""}</div>
-                       <div class="reward-unit">${escHtml(card.rewardType)}</div>`
-                    : `<div class="reward-amount">${displayRate.toFixed(1)}%</div>
-                       <div class="effective-rate">${item.shouldChargeForeignFee ? `淨回饋 (表定 ${escHtml(rule.rate)}%)` : item.isFeeWaived ? "免海外費淨回饋" : "最高回饋率"}</div>
-                       <div class="reward-unit">${escHtml(card.rewardType)}</div>`
-                }
-              </div>
-              <div class="result-cta-col">
-                ${applyBtn}
-                <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情與門檻</button>
+                <div class="card-name" style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(card.name)}</div>
               </div>
             </div>
-            ${capLine}
+            <div class="rule-label" style="margin:0;" title="${escHtml(rule.note)}">${escHtml(rule.label)}</div>
+            <div class="result-grid-metrics">
+              ${
+                hasAmount
+                  ? `<strong class="tabular ${item.netReward < 0 ? "danger-text" : "emerald"}" style="font-size:1.1rem;">${
+                      rule.ntdPerMile
+                        ? `${fmtNum(item.earnedMiles ?? 0, 0)} 哩`
+                        : `${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}`
+                    }</strong>
+                     <span class="tabular brand-color" style="font-size:0.76rem;font-weight:700;">${
+                       rule.ntdPerMile
+                         ? `估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(1)}%)`
+                         : `實質 ${displayRate.toFixed(2)}%`
+                     }</span>`
+                  : `<strong class="tabular emerald" style="font-size:1.06rem;">${
+                      rule.ntdPerMile ? `NT$${escHtml(rule.ntdPerMile)}/哩` : `${displayRate.toFixed(1)}%`
+                    }</strong>
+                     <span style="font-size:0.72rem;color:var(--text-muted);">${
+                       rule.ntdPerMile ? `等效 ${displayRate.toFixed(1)}%` : escHtml(card.rewardType)
+                     }</span>`
+              }
+            </div>
+            <div class="tags-row">${tags.slice(0, 4).join("")}</div>
+            <div class="result-grid-actions">
+              <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情</button>
+              ${applyBtn}
+            </div>
           </article>
         `;
-      })
-      .join("");
+      }
 
-    listEl.innerHTML = fallbackBanner + cardsHtml;
+      return `
+        <article class="result-card ${extraCls}">
+          <div class="result-row-main">
+            ${cardVisualHtml(card, "sm")}
+            <div class="result-info">
+              <div class="result-title-row">
+                ${badgeHtml}
+                <span class="card-name">${escHtml(card.name)}</span>
+              </div>
+              <div class="rule-label" title="${escHtml(rule.note)}">${escHtml(rule.label)}</div>
+              <div class="tags-row">${tags.join("")}</div>
+            </div>
+            <div class="result-metrics">
+              ${
+                hasAmount
+                  ? rule.ntdPerMile
+                    ? `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">${fmtNum(item.earnedMiles ?? 0, 0)} 哩</div>
+                       <div class="effective-rate">估 ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)} (${displayRate.toFixed(2)}%)</div>
+                       <div class="reward-unit">${item.willExceedCap ? "已達加碼上限 ｜ " : ""}NT$${escHtml(rule.ntdPerMile)}/哩 ｜ 1哩≈$${escHtml(card.pointValue || 0.5)}</div>`
+                    : `<div class="reward-amount ${item.netReward < 0 ? "negative" : ""}">
+                         ${item.netReward >= 0 ? "+" : ""}NT$${fmtNum(item.netReward, 0)}
+                       </div>
+                       <div class="effective-rate">實質 ${displayRate.toFixed(2)}%</div>
+                       <div class="reward-unit">${escHtml(card.rewardType)} (${escHtml(rule.rate)}%)</div>`
+                  : rule.ntdPerMile
+                  ? `<div class="reward-amount">NT$${escHtml(rule.ntdPerMile)}/哩</div>
+                     <div class="effective-rate">等效 ${displayRate.toFixed(1)}%${item.shouldChargeForeignFee ? " (扣海外費)" : ""}</div>
+                     <div class="reward-unit">${escHtml(card.rewardType)}</div>`
+                  : `<div class="reward-amount">${displayRate.toFixed(1)}%</div>
+                     <div class="effective-rate">${item.shouldChargeForeignFee ? `淨回饋 (表定 ${escHtml(rule.rate)}%)` : item.isFeeWaived ? "免海外費淨回饋" : "最高回饋率"}</div>
+                     <div class="reward-unit">${escHtml(card.rewardType)}</div>`
+              }
+            </div>
+            <div class="result-cta-col">
+              ${applyBtn}
+              <button class="btn-secondary btn-xs" data-open-detail="${escHtml(card.id)}">詳情與門檻</button>
+            </div>
+          </div>
+          ${capLine}
+        </article>
+      `;
+    };
+
+    const viewCls = appState.finderView === "grid" ? "results-grid" : "results-list";
+
+    if (isSpecificQuery && relevantResults.length > 0 && unrelatedResults.length > 0) {
+      // 有特定查詢且同時有相關推薦與未相關卡：分成明確雙區隔（未相關預設收合，點一下秒展開）
+      listEl.className = "results-sections";
+      const relevantHtml = relevantResults.map((item, idx) => renderResultCard(item, idx, false)).join("");
+      const unrelatedHtml = unrelatedResults.map((item, idx) => renderResultCard(item, idx, true)).join("");
+      listEl.innerHTML = `
+        <div class="results-group relevant-group">
+          <div class="results-group-header relevant">
+            <div class="group-header-left">
+              <span class="group-title">🎯 相關推薦信用卡</span>
+              <span class="tag gold">${relevantResults.length} 張專屬優惠</span>
+            </div>
+            <span class="group-hint">精準特店與適用類別優先排序</span>
+          </div>
+          <div class="${viewCls}">${relevantHtml}</div>
+        </div>
+
+        <div class="results-group unrelated-group">
+          <div class="results-group-header unrelated">
+            <div class="group-header-left">
+              <span class="group-title">📋 其他一般消費信用卡（未相關）</span>
+              <span class="tag">${unrelatedResults.length} 張</span>
+              <span class="group-hint">無此消費項目專屬加碼，僅列示一般消費基礎回饋</span>
+            </div>
+            <button type="button" class="btn-secondary btn-xs" id="toggleUnrelatedBtn" aria-expanded="${appState.showUnrelated ? "true" : "false"}">
+              ${appState.showUnrelated ? "收合清單 ▴" : `展開檢視 (${unrelatedResults.length}) ▾`}
+            </button>
+          </div>
+          <div class="${viewCls} ${appState.showUnrelated ? "" : "hidden"}" id="unrelatedCardsWrap">
+            ${unrelatedHtml}
+          </div>
+        </div>
+      `;
+
+      const toggleBtn = $("#toggleUnrelatedBtn", listEl);
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          appState.showUnrelated = !appState.showUnrelated;
+          const wrap = $("#unrelatedCardsWrap", listEl);
+          if (wrap) wrap.classList.toggle("hidden", !appState.showUnrelated);
+          toggleBtn.setAttribute("aria-expanded", appState.showUnrelated ? "true" : "false");
+          toggleBtn.textContent = appState.showUnrelated
+            ? "收合清單 ▴"
+            : `展開檢視 (${unrelatedResults.length}) ▾`;
+        };
+      }
+    } else if (results.isFallbackOnly) {
+      // 完全查無相關推薦（如亂碼）：自動顯示提示條並列出全部一般消費卡
+      listEl.className = "results-sections";
+      const unrelatedHtml = unrelatedResults.map((item, idx) => renderResultCard(item, idx, true)).join("");
+      listEl.innerHTML = `
+        <div class="fallback-notice">
+          ℹ️ 查無「<strong>${escHtml(query)}</strong>」的專屬加碼通路，以下已自動顯示 <strong>${unrelatedResults.length} 張</strong>一般消費信用卡供參考。
+        </div>
+        <div class="${viewCls}">${unrelatedHtml}</div>
+      `;
+    } else {
+      // 首頁空白熱門總覽、搜尋「一般消費」、或所有適用卡皆為相關推薦
+      listEl.className = viewCls;
+      listEl.innerHTML = results.map((item, idx) => renderResultCard(item, idx, false)).join("");
+    }
 
     // 限縮於 listEl 綁定詳情按鈕，避免掃描整個 document
     $$("[data-open-detail]", listEl).forEach((btn) => {
@@ -2259,12 +2326,14 @@
     const searchInput = $("#searchQuery");
     searchInput.addEventListener("input", () => {
       $("#clearSearchBtn").classList.toggle("hidden", !searchInput.value.trim());
+      appState.showUnrelated = false;
       renderScenarioChips();
       renderFinderResults();
     });
     $("#clearSearchBtn").addEventListener("click", () => {
       searchInput.value = "";
       $("#clearSearchBtn").classList.add("hidden");
+      appState.showUnrelated = false;
       renderScenarioChips();
       renderFinderResults();
       searchInput.focus();
@@ -2301,6 +2370,7 @@
     $("#resetFiltersBtn").addEventListener("click", () => {
       $("#searchQuery").value = "";
       $("#clearSearchBtn").classList.add("hidden");
+      appState.showUnrelated = false;
       $("#spendAmount").value = "";
       $$(".amt-preset").forEach((b) => b.classList.remove("active"));
       $("#filterNoReg").checked = false;

@@ -612,6 +612,76 @@ h3 { margin: 0; font-size: 0.94rem; font-weight: 700; color: var(--text); }
   gap: 6px;
 }
 
+/* 相關推薦 vs 未相關（一般消費）視覺區隔 */
+.results-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.results-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.results-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+}
+
+.results-group-header.relevant {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  border-left: 4px solid var(--brand);
+}
+
+.results-group-header.unrelated {
+  background: var(--bg-card);
+  border: 1px dashed var(--border-strong);
+  margin-top: 4px;
+}
+
+.group-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.group-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.group-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.result-card.is-unrelated,
+.result-grid-card.is-unrelated {
+  opacity: 0.86;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--bg-input) 42%, var(--bg-card));
+}
+.result-card.is-unrelated:hover,
+.result-grid-card.is-unrelated:hover {
+  opacity: 1;
+}
+
+.rank-badge.unrelated-badge {
+  background: var(--border);
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
 /* 查無專屬加碼通路時的一般消費兜底提示 */
 .fallback-notice {
   background: var(--sky-soft);

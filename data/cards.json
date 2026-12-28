@@ -1,6 +1,6 @@
 {
   "meta": {
-    "version": "2026.12.3",
+    "version": "2026.12.4",
     "lastUpdated": "2026-12-26T09:15:00+08:00",
     "source": "CardPulse 2026 台灣信用卡權益資料庫",
     "foreignFeeRate": 1.5
@@ -488,7 +488,20 @@
             "屈臣氏",
             "寶雅",
             "uniqlo",
-            "ikea"
+            "ikea",
+            "路易莎",
+            "壽司郎",
+            "藏壽司",
+            "海底撈",
+            "饗食天堂",
+            "吃飯",
+            "美食",
+            "咖啡",
+            "飲料",
+            "手搖",
+            "誠品",
+            "zara",
+            "藥妝"
           ],
           "paymentMethods": [
             "實體卡",
@@ -716,12 +729,17 @@
             "linepay",
             "台新pay",
             "台灣pay",
-            "街口"
+            "街口",
+            "街口支付",
+            "全支付",
+            "行動支付"
           ],
           "paymentMethods": [
             "LINE Pay",
             "台新Pay",
-            "台灣Pay"
+            "台灣Pay",
+            "街口支付",
+            "全支付"
           ],
           "rate": 3.8,
           "baseRate": 0.3,
@@ -758,7 +776,14 @@
             "停車",
             "寶雅",
             "康是美",
-            "屈臣氏"
+            "屈臣氏",
+            "萊爾富",
+            "ok超商",
+            "小七",
+            "統一超商",
+            "全聯",
+            "台塑",
+            "加油"
           ],
           "paymentMethods": [
             "實體卡",
@@ -839,7 +864,17 @@
             "國賓",
             "秀泰",
             "ktv",
-            "飯店"
+            "飯店",
+            "路易莎",
+            "藏壽司",
+            "饗食天堂",
+            "吃飯",
+            "美食",
+            "咖啡",
+            "飲料",
+            "手搖",
+            "電影",
+            "娛樂"
           ],
           "paymentMethods": [
             "實體卡",
@@ -882,7 +917,13 @@
             "kkday",
             "唐吉訶德",
             "松本清",
-            "bic camera"
+            "bic camera",
+            "新加坡",
+            "免稅店",
+            "飯店",
+            "住宿",
+            "訂房",
+            "旅行社"
           ],
           "paymentMethods": [
             "實體卡",
@@ -970,7 +1011,8 @@
             "convenience",
             "dining",
             "department",
-            "transport"
+            "transport",
+            "digital"
           ],
           "merchants": [
             "line pay",
@@ -1001,7 +1043,41 @@
             "uber叫車",
             "屈臣氏",
             "康是美",
-            "星巴克"
+            "星巴克",
+            "google pay",
+            "台灣pay",
+            "悠遊付",
+            "小七",
+            "統一超商",
+            "萊爾富",
+            "ok超商",
+            "大潤發",
+            "愛買",
+            "麥當勞",
+            "王品",
+            "壽司郎",
+            "藏壽司",
+            "海底撈",
+            "路易莎",
+            "餐廳",
+            "餐飲",
+            "吃飯",
+            "美食",
+            "咖啡",
+            "netflix",
+            "spotify",
+            "disney+",
+            "youtube",
+            "威秀",
+            "國賓",
+            "秀泰",
+            "電影",
+            "中華電信",
+            "台灣大哥大",
+            "遠傳",
+            "電信",
+            "加油",
+            "台鐵"
           ],
           "paymentMethods": [
             "LINE Pay",
@@ -1009,7 +1085,10 @@
             "全支付",
             "玉山Wallet",
             "Apple Pay",
-            "實體卡"
+            "實體卡",
+            "Google Pay",
+            "悠遊付",
+            "台灣Pay"
           ],
           "rate": 4.5,
           "baseRate": 1.0,
@@ -1046,7 +1125,13 @@
             "klook",
             "kkday",
             "唐吉訶德",
-            "松本清"
+            "松本清",
+            "新加坡",
+            "飯店",
+            "住宿",
+            "訂房",
+            "免稅店",
+            "虎航"
           ],
           "paymentMethods": [
             "實體卡",
@@ -1265,6 +1350,34 @@
           "isForeign": false,
           "note": "國內精選日系品牌餐廳與藥妝最高 5% 回饋（加碼 4% 月上限 NT$500，可刷 NT$12,500）。",
           "strictMerchantOnly": true
+        },
+        {
+          "plan": null,
+          "categories": [
+            "transport",
+            "convenience"
+          ],
+          "merchants": [
+            "悠遊卡",
+            "自動加值",
+            "捷運"
+          ],
+          "paymentMethods": [
+            "悠遊卡"
+          ],
+          "rate": 10.0,
+          "baseRate": 0,
+          "bonusRate": 10.0,
+          "bonusCap": 50,
+          "capPeriod": "monthly",
+          "minSpend": 500,
+          "requiresRegistration": true,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "strictMerchantOnly": true,
+          "note": "JCB 晶緻卡專屬！每月 1 日上午 9:00 登錄成功，當月悠遊卡自動加值 NT$500 享 NT$50 回饋。",
+          "id": "jihe-easycard",
+          "label": "JCB 悠遊卡自動加值 10%（每月1日搶登）"
         },
         {
           "id": "jihe-general",
@@ -1537,7 +1650,10 @@
             "韓國",
             "泰國",
             "歐洲",
-            "美國"
+            "美國",
+            "新加坡",
+            "機票",
+            "飯店"
           ],
           "paymentMethods": [
             "實體卡",
@@ -1715,6 +1831,31 @@
           "strictMerchantOnly": true
         },
         {
+          "id": "dawho-insurance",
+          "label": "國內保費 1% 現金回饋無上限",
+          "plan": null,
+          "categories": [
+            "insurance"
+          ],
+          "merchants": [
+            "保費",
+            "保險"
+          ],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內保險費刷卡享 1% 現金回饋無上限，免搶登錄。"
+        },
+        {
           "id": "dawho-general",
           "label": "國內一般消費現金回饋",
           "plan": null,
@@ -1872,6 +2013,34 @@
           "applicableCountries": [
             "日本"
           ]
+        },
+        {
+          "plan": null,
+          "categories": [
+            "transport",
+            "convenience"
+          ],
+          "merchants": [
+            "悠遊卡",
+            "自動加值",
+            "捷運"
+          ],
+          "paymentMethods": [
+            "悠遊卡"
+          ],
+          "rate": 10.0,
+          "baseRate": 0,
+          "bonusRate": 10.0,
+          "bonusCap": 50,
+          "capPeriod": "monthly",
+          "minSpend": 500,
+          "requiresRegistration": true,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "strictMerchantOnly": true,
+          "note": "JCB 晶緻卡專屬！每月 1 日上午 9:00 登錄成功，當月悠遊卡自動加值 NT$500 享 NT$50 回饋。",
+          "id": "kuma-easycard",
+          "label": "JCB 悠遊卡自動加值 10%（每月1日搶登）"
         }
       ],
       "cardImage": "./assets/cards/esun-kumamon.webp"
@@ -2069,7 +2238,8 @@
             "ecommerce",
             "dining",
             "digital",
-            "travel"
+            "travel",
+            "bills"
           ],
           "merchants": [
             "街口",
@@ -2083,7 +2253,20 @@
             "youtube",
             "spotify",
             "amazon",
-            "淘寶"
+            "淘寶",
+            "foodpanda",
+            "繳費",
+            "水電",
+            "電費",
+            "水費",
+            "瓦斯",
+            "電信",
+            "中華電信",
+            "台灣大哥大",
+            "遠傳",
+            "停車",
+            "蝦皮",
+            "pchome"
           ],
           "paymentMethods": [
             "街口支付",
@@ -2227,6 +2410,31 @@
             "美國",
             "歐洲"
           ]
+        },
+        {
+          "id": "dbs-insurance",
+          "label": "保費 1% 現金積點無上限",
+          "plan": null,
+          "categories": [
+            "insurance"
+          ],
+          "merchants": [
+            "保費",
+            "保險"
+          ],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "刷保費享 1% 現金積點無上限（或依星展官網當期分期滿額活動擇優）。"
         },
         {
           "id": "dbs-general",
@@ -2940,9 +3148,13 @@
           "label": "國內一般消費 1% P幣無上限",
           "plan": null,
           "categories": [
-            "general"
+            "general",
+            "insurance"
           ],
-          "merchants": [],
+          "merchants": [
+            "保費",
+            "保險"
+          ],
           "paymentMethods": [
             "實體卡",
             "Pi 拍錢包"
@@ -2960,6 +3172,123 @@
         }
       ],
       "cardImage": "./assets/cards/esun-pi.webp"
+    },
+    {
+      "id": "hsbc-travel-inf",
+      "name": "滙豐 旅人無限卡",
+      "bank": "滙豐銀行",
+      "network": "VISA",
+      "cardImage": "./assets/cards/hsbc-travel-inf.png",
+      "gradient": "linear-gradient(135deg, #0b1120 0%, #1e293b 52%, #334155 100%)",
+      "accentColor": "#94a3b8",
+      "isMilesCard": true,
+      "tagline": "頂級通用哩程旗艦神卡！海外 NT$10/哩、國內 NT$18/哩無上限，1:1 轉長榮/華航/亞萬等 15+ 家航空，贈 4 次機接＋8 次貴賓室",
+      "rewardType": "旅遊積分(1:1換哩程)",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$8,000（剛性年費，附卡免年費）",
+      "feeWaiver": "需繳正卡年費 NT$8,000（首刷／年年續卡皆贈 8,000 哩＋免費機接與貴賓室輕鬆回本）",
+      "validFrom": "2026-07-01",
+      "validTo": "2026-12-31",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone-infinite/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/travelone-infinite/",
+      "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
+      "newUserBonus": "新戶核卡 30 天內刷滿 NT$10,000 並繳年費贈 8,000 旅遊積分（同步開立指定帳戶最高享 10,000 積分）",
+      "requirements": [
+        "正卡年收入建議達 NT$80 萬以上（或相當財力證明）",
+        "旅遊積分效期 3 年，可 1:1 轉長榮、華航（2026/4/1 起 1:1）、亞洲萬里通、新航等 15+ 家航空與 3 大飯店集團"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "正卡年費 NT$8,000 不可減免，但續卡每年任刷一筆即再贈 8,000 旅遊積分，適合常出國與年刷大額族。",
+        "免費機場接送（每年 4 次）與免費貴賓室（每年 8 次）須符合刷機票／團費等使用規範。"
+      ],
+      "rules": [
+        {
+          "id": "hsbc-ti-foreign",
+          "label": "海外消費・航空公司・旅遊（NT$10 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "旅遊積分",
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "新加坡",
+            "歐洲",
+            "美國",
+            "機票",
+            "航空",
+            "長榮",
+            "華航",
+            "星宇",
+            "國泰航空",
+            "亞萬",
+            "亞洲萬里通",
+            "agoda",
+            "booking",
+            "飯店"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 5.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 10,
+          "note": "海外消費 NT$10 = 1 旅遊積分無上限（1:1 轉長榮/華航/亞萬等 15+ 航空；以 1 哩 ≈ NT$0.5 估值約等效 5.0%）。"
+        },
+        {
+          "id": "hsbc-ti-domestic",
+          "label": "國內一般消費・保費（NT$18 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general",
+            "insurance"
+          ],
+          "merchants": [
+            "哩程",
+            "里程",
+            "旅遊積分",
+            "長榮",
+            "華航",
+            "亞萬",
+            "亞洲萬里通",
+            "保費",
+            "保險"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.78,
+          "baseRate": 2.78,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 18,
+          "note": "國內一般消費與保費 NT$18 = 1 旅遊積分無上限（估值約等效 2.78%）。"
+        }
+      ]
     },
     {
       "id": "hsbc-travel-sig",
@@ -3013,7 +3342,15 @@
             "國泰航空",
             "agoda",
             "booking",
-            "飯店"
+            "飯店",
+            "泰國",
+            "新加坡",
+            "歐洲",
+            "美國",
+            "亞萬",
+            "亞洲萬里通",
+            "旅遊積分",
+            "航空"
           ],
           "paymentMethods": [
             "實體卡",
@@ -3044,7 +3381,12 @@
             "哩程",
             "里程",
             "保費",
-            "保險"
+            "保險",
+            "長榮",
+            "華航",
+            "亞萬",
+            "亞洲萬里通",
+            "旅遊積分"
           ],
           "paymentMethods": [
             "實體卡",
@@ -3112,7 +3454,13 @@
             "海外",
             "日本",
             "韓國",
-            "美國"
+            "美國",
+            "泰國",
+            "新加坡",
+            "歐洲",
+            "飯店",
+            "住宿",
+            "訂房"
           ],
           "paymentMethods": [
             "實體卡",
