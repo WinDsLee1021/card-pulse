@@ -36,7 +36,7 @@
     { country: "歐洲", terms: ["歐洲", "歐元", "eur", "英國", "法國", "德國", "義大利", "瑞士"] },
   ];
 
-  const FOREIGN_QUERY_TERMS = ["海外", "國外", "外幣", "出國", "免稅店"];
+  const FOREIGN_QUERY_TERMS = ["海外", "國外", "外幣", "出國", "免稅店", "日韓", "日韓泰"];
 
   const GENERIC_PAYMENT_METHODS = new Set([
     "實體卡",
@@ -62,8 +62,18 @@
     "quicpay",
     "悠遊卡",
     "icash pay",
+    "icashpay",
+    "open錢包",
     "悠遊付",
   ];
+
+  const CARD_NAME_STOPWORDS = new Set([
+    "信用", "信用卡", "聯名", "聯名卡", "銀行", "現金", "回饋", "現金回饋",
+    "無限", "無限卡", "御璽", "御璽卡", "鈦金", "鈦金卡", "鈦商", "鈦商卡",
+    "世界", "世界卡", "航空", "旅遊", "一般", "消費", "海外", "國內", "日本",
+    "韓國", "泰國", "美國", "歐洲", "切換", "無上限", "加碼", "行動", "支付",
+    "點數", "哩程", "里程", "機票", "網購", "餐飲", "餐廳", "百貨", "超商",
+  ]);
 
   const FX_CURRENCY_MAP = {
     JPY: { query: "日本旅遊", country: "日本" },
@@ -453,14 +463,32 @@
     const q = raw.toLowerCase();
     const matchedCategories = new Set();
 
-    if (!q || q === "一般消費" || q === "無腦" || q === "全部") {
+    if (!q || q === "全部") {
       return {
         raw,
         q,
         matchedCategories,
         isGeneralOnly: true,
+        isGeneralSpendQuery: false,
         isForeignQuery: Boolean(explicitCountry),
         targetCountry: explicitCountry,
+        isUberEats: false,
+        isApplePayOnly: false,
+        isInsuranceQuery: false,
+        isUtilityBillQuery: false,
+      };
+    }
+
+    if (q === "一般消費" || q === "無腦" || q === "一般" || q === "一般無腦刷") {
+      matchedCategories.add("general");
+      return {
+        raw,
+        q,
+        matchedCategories,
+        isGeneralOnly: false,
+        isGeneralSpendQuery: true,
+        isForeignQuery: false,
+        targetCountry: null,
         isUberEats: false,
         isApplePayOnly: false,
         isInsuranceQuery: false,
@@ -532,12 +560,17 @@
 
     if (isInsuranceQuery) matchedCategories.add("insurance");
     if (isUtilityBillQuery) matchedCategories.add("bills");
+    if (q.includes("日韓")) {
+      matchedCategories.add("japan");
+      matchedCategories.add("travel");
+    }
 
     return {
       raw,
       q,
       matchedCategories,
       isGeneralOnly: false,
+      isGeneralSpendQuery: false,
       isForeignQuery,
       targetCountry,
       isUberEats,
@@ -597,6 +630,13 @@
         score: ruleCats.includes("general") ? 1 : 2,
         tier: 2,
       };
+    }
+
+    if (ctx.isGeneralSpendQuery) {
+      if (ruleCats.includes("general")) {
+        return { matched: true, score: 80, tier: 2 };
+      }
+      return { matched: false, score: 0, tier: 0 };
     }
 
     const q = ctx.q;
@@ -823,6 +863,21 @@
     };
   }
 
+  function cardNameMatchesQuery(card, ctx) {
+    const qCompact = (ctx.q || "").replace(/\s+/g, "");
+    if (qCompact.length < 2 || CARD_NAME_STOPWORDS.has(ctx.q) || CARD_NAME_STOPWORDS.has(qCompact)) {
+      return false;
+    }
+    const bankLower = String(card.bank || "").toLowerCase().replace(/\s+/g, "");
+    const nameCompact = String(card.name || "").toLowerCase().replace(/\s+/g, "");
+    const coreName = nameCompact
+      .replace(bankLower, "")
+      .replace(/(信用卡|聯名卡|現金回饋卡|現金回饋|御璽卡|無限卡|世界卡|鈦金卡|鈦商卡|璀璨無限卡|極致無限卡|（切換刷）|\(切換刷\))/g, "")
+      .trim();
+    if (!coreName) return false;
+    return coreName.includes(qCompact) || (coreName.length >= 2 && qCompact.includes(coreName));
+  }
+
   function evaluateAllCards(query, amount, options = {}) {
     const {
       noReg = false,
@@ -840,13 +895,17 @@
 
     for (const card of appState.data?.cards || []) {
       let bestEval = null;
+      const isCardNameHit = !foreignOnly && !ctx.isGeneralOnly && cardNameMatchesQuery(card, ctx);
 
       for (const rule of card.rules || []) {
         if (noReg && rule.requiresRegistration) continue;
         if (noHighAsset && rule.requiresHighAsset) continue;
         if (noCap && rule.bonusCap !== null && rule.bonusCap !== undefined) continue;
 
-        const match = ruleMatchesContext(rule, ctx, { foreignOnly, noGeneralFallback });
+        let match = ruleMatchesContext(rule, ctx, { foreignOnly, noGeneralFallback });
+        if (isCardNameHit && (!match.matched || match.tier < 3)) {
+          match = { matched: true, score: 108, tier: 3 };
+        }
         if (!match.matched) continue;
 
         // 海外查詢時若套用未標註海外／免手續費的一般或「國內外」規則，也必須扣除 1.5% 海外手續費
@@ -917,6 +976,7 @@
     "esun-starlux",
     "cathay-am",
     "taishin-cx",
+    "feib-lejia",
   ]);
 
   function cardVisualHtml(card, size = "sm") {
@@ -936,6 +996,7 @@
             src="${escHtml(card.cardImage)}"
             alt="${escHtml(card.name)} 實體卡面"
             loading="lazy"
+            onload="if(this.naturalWidth&&this.naturalHeight&&this.naturalWidth/this.naturalHeight<1.25){this.classList.add('contain');}"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"
           />
           <div class="card-face-fallback" style="display:none;background:${escHtml(safeGradient)};">

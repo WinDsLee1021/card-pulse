@@ -1,7 +1,7 @@
 {
   "meta": {
-    "version": "2026.12.4",
-    "lastUpdated": "2026-12-26T09:15:00+08:00",
+    "version": "2026.12.5",
+    "lastUpdated": "2026-12-30T23:25:00+08:00",
     "source": "CardPulse 2026 台灣信用卡權益資料庫",
     "foreignFeeRate": 1.5
   },
@@ -90,7 +90,11 @@
         "悠遊付",
         "玉山wallet",
         "行動支付",
-        "掃碼"
+        "掃碼",
+        "icash pay",
+        "icashpay",
+        "open錢包",
+        "openpoint"
       ]
     },
     {
@@ -136,7 +140,9 @@
         "costco",
         "美廉社",
         "量販",
-        "超市"
+        "超市",
+        "萬家福",
+        "樂家康"
       ]
     },
     {
@@ -163,7 +169,11 @@
         "饗食天堂",
         "咖啡",
         "飲料",
-        "手搖"
+        "手搖",
+        "foodomo",
+        "mister donut",
+        "21plus",
+        "cold stone"
       ]
     },
     {
@@ -188,7 +198,10 @@
         "康是美",
         "寶雅",
         "購物",
-        "藥妝"
+        "藥妝",
+        "統一時代",
+        "統一時代百貨",
+        "dream plaza"
       ]
     },
     {
@@ -300,7 +313,9 @@
         "充電",
         "tesla",
         "gogoro",
-        "電動車"
+        "電動車",
+        "速邁樂",
+        "統一精工"
       ]
     },
     {
@@ -329,7 +344,10 @@
         "好樂迪",
         "樂園",
         "娛樂",
-        "ai"
+        "ai",
+        "playstation",
+        "switch",
+        "gemini"
       ]
     },
     {
@@ -3871,6 +3889,1077 @@
           "note": "免年費門檻即可享國內消費與保費 NT$20 = 1 哩無上限，可 1:1 轉 15+ 家航空（估值約等效 2.5%）。"
         }
       ]
+    },
+    {
+      "id": "ctbc-uniopen",
+      "name": "中國信託 uniopen 聯名卡",
+      "bank": "中國信託",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/ctbc-uniopen.png",
+      "gradient": "linear-gradient(135deg, #0f172a 0%, #334155 48%, #e2e8f0 100%)",
+      "accentColor": "#f97316",
+      "tagline": "統一企業集團 OPENPOINT 生態王牌！7-11／康是美／星巴克／家樂福／icash Pay 踩點最高 8%~11%、海外實體 6%",
+      "rewardType": "OPENPOINT(1點=1元)",
+      "pointValue": 1.0,
+      "annualFee": "首年免年費；鈦金卡次年 NT$1,800（世界卡 NT$5,000）",
+      "feeWaiver": "鈦金卡申辦電子／行動帳單或設定中信帳戶自扣即免年費",
+      "validFrom": "2026-08-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+      "officialUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_uniopen.html",
+      "registerUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_discount_index.html",
+      "newUserBonus": "新戶核卡 30 日內任刷 1 筆贈 OPENPOINT 500 點或星巴克收納組（新卡 100 點，依官網檔期）",
+      "requirements": [
+        "核卡後須於中信行動銀行 App 完成 uniopen／OPENPOINT 會員手機號碼連結",
+        "統一集團高階疊加須綁定 icash Pay 單筆滿 NT$199 或完成跨品牌踩點任務"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "核卡未於中信 App 連結 uniopen 會員將無法順利入點 OPENPOINT。",
+        "綁定 icash Pay 加碼須單筆消費滿 NT$199 且每月回饋上限 150 點；直接刷實體卡無此段加碼。",
+        "國外實體商店加碼僅限面對面交易（實體卡／Apple Pay），海外網購不適用。"
+      ],
+      "rules": [
+        {
+          "id": "uniopen-icash",
+          "label": "統一企業集團 × icash Pay 踩點疊加 8%（單筆滿 $199，檔期最高 11%）",
+          "plan": null,
+          "categories": [
+            "convenience",
+            "department",
+            "dining",
+            "ecommerce",
+            "mobile_pay",
+            "transport"
+          ],
+          "merchants": [
+            "uniopen",
+            "openpoint",
+            "icash pay",
+            "icashpay",
+            "open錢包",
+            "7-11",
+            "711",
+            "小七",
+            "統一超商",
+            "康是美",
+            "星巴克",
+            "starbucks",
+            "家樂福",
+            "萬家福",
+            "樂家康",
+            "夢時代",
+            "統一時代",
+            "統一時代百貨",
+            "dream plaza",
+            "博客來",
+            "foodomo",
+            "mister donut",
+            "21plus",
+            "cold stone",
+            "速邁樂",
+            "統一精工",
+            "黑貓宅急便",
+            "聖德科斯"
+          ],
+          "paymentMethods": [
+            "icash Pay",
+            "OPEN錢包",
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "capMode": "extra",
+          "extraCapRate": 4.0,
+          "rate": 8.0,
+          "baseRate": 1.0,
+          "bonusRate": 7.0,
+          "bonusCap": 150,
+          "capPeriod": "monthly",
+          "minSpend": 199,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內 1% 無上限 + 集團加碼 2%（月上限 500 點）+ 跨品牌踩點 1% + 綁定 icash Pay 單筆滿 NT$199 加碼 4%（icash Pay 月上限 150 點，約刷 NT$3,750 封頂；指定主題檔期最高可疊至 11%）。"
+        },
+        {
+          "id": "uniopen-group",
+          "label": "統一企業集團指定品牌 3%（7-11・康是美・星巴克・家樂福・博客來）",
+          "plan": null,
+          "categories": [
+            "convenience",
+            "department",
+            "dining",
+            "ecommerce",
+            "transport"
+          ],
+          "merchants": [
+            "uniopen",
+            "openpoint",
+            "7-11",
+            "711",
+            "小七",
+            "統一超商",
+            "康是美",
+            "星巴克",
+            "starbucks",
+            "家樂福",
+            "萬家福",
+            "樂家康",
+            "夢時代",
+            "統一時代",
+            "統一時代百貨",
+            "dream plaza",
+            "博客來",
+            "foodomo",
+            "mister donut",
+            "21plus",
+            "cold stone",
+            "速邁樂",
+            "統一精工"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay",
+            "icash Pay",
+            "OPEN錢包"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "bonusRate": 2.0,
+          "bonusCap": 500,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "免滿額門檻！於近 30 個統一企業集團品牌消費享 3% OPENPOINT（1% 無上限 + 2% 加碼月上限 500 點，可刷 NT$25,000）。"
+        },
+        {
+          "id": "uniopen-foreign",
+          "label": "國外實體商店面對面消費 6%（海外 2% 無上限 + 實體加碼 4%）",
+          "plan": null,
+          "categories": [
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "新加坡",
+            "歐洲",
+            "美國",
+            "uniopen"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 6.0,
+          "baseRate": 2.0,
+          "bonusRate": 4.0,
+          "bonusCap": 500,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "note": "海外一般 2% 無上限 + 國外實體面對面消費加碼 4% = 6%（加碼月上限 500 點，約刷 NT$12,500 封頂；指定登錄檔期最高可衝至 11%）。"
+        },
+        {
+          "id": "uniopen-general",
+          "label": "國內一般消費 1% OPENPOINT 無上限",
+          "plan": null,
+          "categories": [
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內一般消費 1% OPENPOINT 回饋無上限。"
+        }
+      ]
+    },
+    {
+      "id": "esun-ubear",
+      "name": "玉山 U Bear 信用卡",
+      "bank": "玉山銀行",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/esun-ubear.webp",
+      "gradient": "linear-gradient(135deg, #ca8a04 0%, #eab308 55%, #fef08a 100%)",
+      "accentColor": "#eab308",
+      "tagline": "數位串流／AI／遊戲訂閱 10% 神卡！Netflix／ChatGPT／Steam 10%，網購與行動支付 3% 直接折抵帳單",
+      "rewardType": "現金回饋(直接折抵當期帳單)",
+      "pointValue": 1.0,
+      "annualFee": "首年免年費；次年 NT$3,000",
+      "feeWaiver": "使用電子帳單期間免年費，或每年有消費不限金額即免年費",
+      "validFrom": "2026-03-01",
+      "validTo": "2027-02-28",
+      "applyUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "officialUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/intro/bank-card/u-bear",
+      "registerUrl": "https://www.esunbank.com/zh-tw/personal/credit-card/discount/shops",
+      "newUserBonus": "新戶網購消費加碼最高享 10% 現金回饋（依玉山官網當期公告為準）",
+      "requirements": [
+        "須申辦電子帳單並設定玉山帳戶自動扣繳始享完整 1% 基礎 + 2% 網購加碼（合計 3%）"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "網購加碼 2% 每期帳單上限僅 NT$150（月刷 NT$7,500 即封頂），大額網購建議搭配 Unicard 或 CUBE。",
+        "指定影音／AI／遊戲 10% 每期帳單上限 NT$100（月刷 NT$1,000 封頂）；海外請款平台仍須留意 1.5% 海外交易費。",
+        "超商、全聯及實體門市感應 Apple Pay 不列入 3% 網路消費回饋。"
+      ],
+      "rules": [
+        {
+          "id": "ubear-digital",
+          "label": "指定影音串流・AI・遊戲訂閱 10%（Netflix・ChatGPT・Steam・Switch）",
+          "plan": null,
+          "categories": [
+            "digital"
+          ],
+          "merchants": [
+            "netflix",
+            "chatgpt",
+            "openai",
+            "gemini",
+            "steam",
+            "nintendo",
+            "switch",
+            "playstation",
+            "psn",
+            "u bear",
+            "ubear"
+          ],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 10.0,
+          "baseRate": 0,
+          "bonusRate": 10.0,
+          "bonusCap": 100,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "Netflix、ChatGPT、Gemini、Steam、Nintendo、PlayStation 等指定數位娛樂訂閱享 10% 直接折抵帳單（每期上限 NT$100，約刷 NT$1,000 封頂）。"
+        },
+        {
+          "id": "ubear-online",
+          "label": "網路消費・行動支付 3%（LINE Pay・街口・蝦皮・momo・外送）",
+          "plan": null,
+          "categories": [
+            "ecommerce",
+            "mobile_pay",
+            "dining"
+          ],
+          "merchants": [
+            "蝦皮",
+            "momo",
+            "pchome",
+            "酷澎",
+            "coupang",
+            "淘寶",
+            "amazon",
+            "博客來",
+            "pinkoi",
+            "line pay",
+            "linepay",
+            "街口",
+            "街口支付",
+            "uber eats",
+            "foodpanda",
+            "高鐵",
+            "u bear",
+            "ubear"
+          ],
+          "paymentMethods": [
+            "LINE Pay",
+            "街口支付",
+            "實體卡"
+          ],
+          "rate": 3.0,
+          "baseRate": 1.0,
+          "bonusRate": 2.0,
+          "bonusCap": 150,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "免切換權益！一般 1% 無上限（須電子帳單＋玉山自扣）+ 網路消費／指定行動支付加碼 2%（每期上限 NT$150，約刷 NT$7,500 封頂），直接折抵當期帳單。"
+        },
+        {
+          "id": "ubear-general",
+          "label": "國內外一般消費 1% 現金回饋無上限",
+          "plan": null,
+          "categories": [
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 1.0,
+          "baseRate": 1.0,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "完成帳單 e 化與玉山帳戶自扣，一般消費享 1% 現金回饋無上限。"
+        }
+      ]
+    },
+    {
+      "id": "cathay-eva",
+      "name": "國泰世華 長榮航空聯名無限卡",
+      "bank": "國泰世華",
+      "network": "VISA",
+      "cardImage": "./assets/cards/cathay-eva.png",
+      "gradient": "linear-gradient(135deg, #0b132b 0%, #1c2541 55%, #b45309 100%)",
+      "accentColor": "#f59e0b",
+      "isMilesCard": true,
+      "tagline": "星空聯盟長榮鐵粉首選！長榮官網購票 95 折起＋倍速哩遇 NT$10/哩，年費 NT$2,400 高 CP 值主力卡",
+      "rewardType": "長榮無限萬哩遊(哩程)",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$2,400（另有極致無限卡 NT$20,000）",
+      "feeWaiver": "須繳交年費以享首刷／續卡哩及倍速哩遇權益",
+      "validFrom": "2026-07-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+      "officialUrl": "https://www.cathay-cube.com.tw/cathaybk/personal/product/credit-card/cards/eva",
+      "registerUrl": "https://www.cathay-cube.com.tw/cathaybk/personal/event/overview/credit-card",
+      "newUserBonus": "新戶申辦無限卡繳交全額年費並於 60 日內刷滿額贈高額長榮首刷哩（依官網當期公告）",
+      "requirements": [
+        "須繳交正卡年費 NT$2,400；倍速哩遇海外消費與指定旅行社須依官網規範啟用／登錄"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "無限卡（年費 NT$2,400）不含免費貴賓室（極致無限卡年費 NT$20,000 才享免費貴賓室與 9 折購票）。",
+        "長榮哩程單獨累積於無限萬哩遊帳戶，僅限兌換長榮及星空聯盟航空機票，彈性低於旅人卡。"
+      ],
+      "rules": [
+        {
+          "id": "eva-flight",
+          "label": "長榮航空官網購票・機上免稅品（NT$10 = 1 哩，購票 95 折起）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel"
+          ],
+          "merchants": [
+            "長榮",
+            "長榮航空",
+            "eva",
+            "機票",
+            "航空",
+            "哩程",
+            "里程",
+            "免稅店",
+            "旅行社"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 5.0,
+          "baseRate": 2.27,
+          "bonusRate": 2.73,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 10,
+          "note": "長榮官網／App 購票與機上免稅品享最優 NT$10 = 1 哩（以 1 哩 ≈ NT$0.5 估值約等效 5.0%），並享指定航線購票 95 折起（極致無限卡 9 折）。"
+        },
+        {
+          "id": "eva-foreign",
+          "label": "海外指定消費倍速哩遇（NT$10 = 1 哩）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "長榮",
+            "長榮航空",
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "歐洲",
+            "美國",
+            "機票",
+            "哩程",
+            "里程"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 2.27,
+          "bonusRate": 2.73,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 10,
+          "note": "海外指定消費啟用倍速哩遇享 NT$10 = 1 哩（估值約等效 5.0%，海外刷卡須計 1.5% 手續費）。"
+        },
+        {
+          "id": "eva-domestic",
+          "label": "國內一般消費（NT$22 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general"
+          ],
+          "merchants": [
+            "長榮",
+            "長榮航空",
+            "哩程",
+            "里程"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.27,
+          "baseRate": 2.27,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 22,
+          "note": "無限卡國內一般消費 NT$22 = 1 哩無上限（估值約等效 2.27%；極致無限卡享 NT$20 = 1 哩）。"
+        }
+      ]
+    },
+    {
+      "id": "ctbc-cal",
+      "name": "中國信託 中華航空聯名璀璨無限卡",
+      "bank": "中國信託",
+      "network": "VISA",
+      "cardImage": "./assets/cards/ctbc-cal.png",
+      "gradient": "linear-gradient(135deg, #0c2340 0%, #1e3a5f 55%, #ca8a04 100%)",
+      "accentColor": "#eab308",
+      "isMilesCard": true,
+      "tagline": "天合聯盟華航專屬神卡！直升華夏金卡會籍、華航官網購票 89 折起，官網／海外實體 2 倍 NT$10/哩",
+      "rewardType": "華航華夏哩程",
+      "pointValue": 0.5,
+      "annualFee": "正卡 NT$8,000（另有鼎尊無限卡 NT$22,000／商務御璽卡 NT$1,800）",
+      "feeWaiver": "須繳交年費以享華夏金卡會籍晉升、首刷／續卡哩及 2 倍累哩",
+      "validFrom": "2026-07-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_CAL.html",
+      "officialUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_product/cc_introduction_index/C_CAL.html",
+      "registerUrl": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_discount_index.html",
+      "newUserBonus": "新戶申辦璀璨無限卡繳年費並達成首刷門檻贈高額華夏哩程與華航金卡會籍禮遇（依官網公告）",
+      "requirements": [
+        "須繳交正卡年費 NT$8,000（鼎尊無限卡 NT$22,000 可享一般 NT$18/哩、海外 NT$9/哩、生日月 NT$6/哩）"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "高階年費 NT$8,000 不可折抵，較適合每年固定搭乘華航／天合聯盟或看重華夏金卡貴賓室禮遇者。",
+        "華夏哩程僅限兌換華航及天合聯盟航線，若追求多航空彈性建議評估滙豐旅人卡。"
+      ],
+      "rules": [
+        {
+          "id": "cal-flight",
+          "label": "華航官網購票 89 折起・華航通路 2 倍（NT$10 = 1 哩）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel"
+          ],
+          "merchants": [
+            "華航",
+            "中華航空",
+            "china airlines",
+            "機票",
+            "航空",
+            "哩程",
+            "里程",
+            "免稅店"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 5.0,
+          "baseRate": 2.5,
+          "bonusRate": 2.5,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 10,
+          "note": "華航官網購票、機上免稅品享 2 倍累哩 NT$10 = 1 哩（以 1 哩 ≈ NT$0.5 估值約等效 5.0%），且享華航官網購票 89 折起（鼎尊 86 折起）。"
+        },
+        {
+          "id": "cal-foreign",
+          "label": "海外實體消費 2 倍加碼（NT$10 = 1 哩，生日月 3 倍）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "華航",
+            "中華航空",
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "歐洲",
+            "美國",
+            "機票",
+            "哩程",
+            "里程"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 5.0,
+          "baseRate": 2.5,
+          "bonusRate": 2.5,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "ntdPerMile": 10,
+          "note": "璀璨無限卡海外實體消費享 2 倍累哩 NT$10 = 1 哩（估值約等效 5.0%，海外交易須計 1.5% 手續費；生日當月海外實體更享 3 倍最優 NT$6.67/哩）。"
+        },
+        {
+          "id": "cal-domestic",
+          "label": "國內一般消費（NT$20 = 1 哩，無上限）",
+          "plan": null,
+          "categories": [
+            "miles",
+            "general"
+          ],
+          "merchants": [
+            "華航",
+            "中華航空",
+            "哩程",
+            "里程"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "ntdPerMile": 20,
+          "note": "璀璨無限卡國內一般消費 NT$20 = 1 哩無上限（估值約等效 2.5%；鼎尊無限卡 NT$18 = 1 哩）。"
+        }
+      ]
+    },
+    {
+      "id": "hsbc-cashback",
+      "name": "滙豐 現金回饋御璽卡",
+      "bank": "滙豐銀行",
+      "network": "VISA",
+      "cardImage": "./assets/cards/hsbc-cashback.webp",
+      "gradient": "linear-gradient(135deg, #18181b 0%, #3f3f46 55%, #dc2626 100%)",
+      "accentColor": "#ef4444",
+      "tagline": "免切換、免登錄、免任務無腦純現金王者！國內／保費 1.22%、海外 2.22% 終身有效無上限（亦可 1:2 換哩程）",
+      "rewardType": "現金積點(折帳單/1:2換哩)",
+      "pointValue": 1.0,
+      "annualFee": "首年免年費；次年 NT$2,000",
+      "feeWaiver": "使用電子帳單或行動帳單即享終身免年費（或年刷滿 8 萬／12 次）",
+      "validFrom": "2026-07-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+      "officialUrl": "https://www.hsbc.com.tw/credit-cards/products/cashback-signature/",
+      "registerUrl": "https://www.hsbc.com.tw/credit-cards/offers/",
+      "newUserBonus": "新戶線上申辦核卡 30 天內一般消費滿 NT$5,000 贈 NT$1,000 刷卡金（須勾選電子帳單並登入 App）",
+      "requirements": [
+        "完全免切換方案、免登錄、免資產門檻；建議年收入達 NT$70 萬以上申請"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "海外 2.22% 回饋不包含歐盟及英國地區實體商店交易。",
+        "國內 1.22% 適合無腦大額與保費；指定餐飲／網購／超商建議改用 Live+ 或 Unicard 拿更高回饋。"
+      ],
+      "rules": [
+        {
+          "id": "hsbc-cb-foreign",
+          "label": "海外一般消費 2.22% 無上限（不含歐盟／英國實體）",
+          "plan": null,
+          "categories": [
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "新加坡",
+            "美國",
+            "機票",
+            "訂房"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.22,
+          "baseRate": 2.22,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "note": "免登錄、免切換！海外消費享 2.22% 現金積點無上限（扣 1.5% 海外費淨賺 0.72%；不含歐盟及英國實體交易）。"
+        },
+        {
+          "id": "hsbc-cb-insurance",
+          "label": "全險種保費 1.22% 現金回饋無上限",
+          "plan": null,
+          "categories": [
+            "insurance"
+          ],
+          "merchants": [
+            "保費",
+            "保險",
+            "壽險",
+            "產險",
+            "醫療險",
+            "旅平險"
+          ],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "rate": 1.22,
+          "baseRate": 1.22,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "不限保險公司與險種，繳保費免登錄同享 1.22% 現金回饋無上限，大額保費神卡！"
+        },
+        {
+          "id": "hsbc-cb-general",
+          "label": "國內一般消費 1.22% 現金回饋無上限",
+          "plan": null,
+          "categories": [
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 1.22,
+          "baseRate": 1.22,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內一般消費 1.22% 現金積點終身有效無上限，可直接折抵帳單或 1 點換 2 哩航空哩程。"
+        }
+      ]
+    },
+    {
+      "id": "rakuten-panda-j",
+      "name": "樂天 Panda J 卡",
+      "bank": "樂天信用卡",
+      "network": "JCB",
+      "cardImage": "./assets/cards/rakuten-panda-j.png",
+      "gradient": "linear-gradient(135deg, #0369a1 0%, #38bdf8 55%, #fbcfe8 100%)",
+      "accentColor": "#e11d48",
+      "tagline": "2026 免切換黑馬！日韓泰實體消費 4% 免搶登，國內 LINE Pay／街口／三大航空／7 大加油站 3%",
+      "rewardType": "現金回饋(刷卡金)",
+      "pointValue": 1.0,
+      "annualFee": "首年免年費；次年 NT$2,000",
+      "feeWaiver": "維持電子帳單且前一年度正附卡合併一般消費滿 12 次即免年費",
+      "validFrom": "2026-07-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.card.rakuten.com.tw/corp/ads/04-sp.xhtml",
+      "officialUrl": "https://www.card.rakuten.com.tw/corp/ads/04-sp.xhtml",
+      "registerUrl": "https://www.card.rakuten.com.tw/corp/campaign/",
+      "newUserBonus": "新戶核卡達指定消費門檻贈刷卡金或樂天胖達限定好禮（依樂天官網最新公告）",
+      "requirements": [
+        "須申辦並維持電子帳單，且建議設定帳戶自動扣繳方便管理"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "日韓泰 4% 加碼 2.5% 每期上限 NT$300（約刷 NT$12,000 封頂）；超過後降為 1.5% 僅打平海外手續費。",
+        "國內指定 3% 加碼 2.5% 每期上限 NT$250（約刷 NT$10,000 封頂）；非指定國內一般消費僅 0.5%。",
+        "次年免年費須同時達成電子帳單＋年刷 12 筆，請記得保持小額刷卡次數。"
+      ],
+      "rules": [
+        {
+          "id": "pandaj-jkt",
+          "label": "日韓泰當地實體消費 4%（免切換・免搶登）",
+          "plan": null,
+          "categories": [
+            "japan",
+            "travel"
+          ],
+          "applicableCountries": [
+            "日本",
+            "韓國",
+            "泰國"
+          ],
+          "merchants": [
+            "日本",
+            "韓國",
+            "泰國",
+            "日幣",
+            "日本旅遊",
+            "東京",
+            "大阪",
+            "京都",
+            "沖繩",
+            "北海道",
+            "日本藥妝",
+            "日本超商",
+            "唐吉訶德",
+            "松本清",
+            "bic camera",
+            "panda j"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 4.0,
+          "baseRate": 1.5,
+          "bonusRate": 2.5,
+          "bonusCap": 300,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "note": "免搶名額！海外一般 1.5% 無上限 + 日本／韓國／泰國實體交易加碼 2.5% = 4%（加碼每期上限 NT$300，約刷 NT$12,000 封頂；扣 1.5% 海外費淨賺 2.5%）。"
+        },
+        {
+          "id": "pandaj-spec",
+          "label": "國內指定 3%（LINE Pay・街口・華航長榮星宇・7大加油站・旅行社）",
+          "plan": null,
+          "categories": [
+            "mobile_pay",
+            "transport",
+            "travel"
+          ],
+          "merchants": [
+            "line pay",
+            "linepay",
+            "街口",
+            "街口支付",
+            "華航",
+            "長榮",
+            "星宇",
+            "機票",
+            "中油",
+            "台塑",
+            "全國加油",
+            "加油",
+            "旅行社",
+            "雄獅",
+            "可樂旅遊",
+            "panda j"
+          ],
+          "paymentMethods": [
+            "LINE Pay",
+            "街口支付",
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 3.0,
+          "baseRate": 0.5,
+          "bonusRate": 2.5,
+          "bonusCap": 250,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內 0.5% 無上限 + 指定通路（LINE Pay、街口、華航/長榮/星宇官網機票、7 大加油站、12 大旅行社）加碼 2.5% = 3%（加碼每期上限 NT$250，約刷 NT$10,000 封頂）。"
+        },
+        {
+          "id": "pandaj-foreign-other",
+          "label": "其他海外一般消費 1.5% 無上限",
+          "plan": null,
+          "categories": [
+            "travel"
+          ],
+          "merchants": [
+            "海外",
+            "歐洲",
+            "美國",
+            "新加坡"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 1.5,
+          "baseRate": 1.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "note": "非日韓泰之其他海外地區一般消費享 1.5% 刷卡金無上限（剛好抵銷 1.5% 海外手續費）。"
+        },
+        {
+          "id": "pandaj-general",
+          "label": "國內一般消費 0.5% 無上限",
+          "plan": null,
+          "categories": [
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡"
+          ],
+          "rate": 0.5,
+          "baseRate": 0.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "非指定通路之國內一般消費 0.5% 刷卡金無上限。"
+        }
+      ]
+    },
+    {
+      "id": "feib-lejia",
+      "name": "遠東 樂家+卡",
+      "bank": "遠東商銀",
+      "network": "Mastercard",
+      "cardImage": "./assets/cards/feib-lejia.png",
+      "gradient": "linear-gradient(135deg, #f8fafc 0%, #e0f2fe 50%, #fce7f3 100%)",
+      "accentColor": "#ec4899",
+      "tagline": "毛孩與親子家庭神卡！指定寵物商店／動物醫院 10%、超市量販／餐廳／加油／電信代扣 4%、海外 2.5% 無上限",
+      "rewardType": "現金回饋(刷卡金)",
+      "pointValue": 1.0,
+      "annualFee": "首年免年費；次年 NT$3,000",
+      "feeWaiver": "使用電子／行動帳單並設定遠銀帳戶自動扣繳，或年消費滿指定筆數／金額即免年費",
+      "validFrom": "2026-07-01",
+      "validTo": "2027-06-30",
+      "applyUrl": "https://www.feib.com.tw/upload/creditcard/YACard/index.html",
+      "officialUrl": "https://www.feib.com.tw/upload/creditcard/YACard/page2.html",
+      "registerUrl": "https://ecard.feib.com.tw/ActivityPromotion/index.do",
+      "newUserBonus": "新戶核卡達標享刷卡金或家庭好禮（依遠東商銀官網最新公告）",
+      "requirements": [
+        "須設定遠銀帳戶自動扣繳信用卡費；指定生活 4% 須當期一般消費滿 NT$3,000"
+      ],
+      "switchable": false,
+      "plans": [],
+      "pitfalls": [
+        "指定生活／超市／加油／電信 4% 須先達成當期一般消費滿 NT$3,000 且遠銀自扣成功，加碼月上限 NT$200（可刷 NT$5,714）。",
+        "指定寵物商店／動物醫院 10% 每月總回饋上限 NT$500（約刷 NT$5,000 封頂）。"
+      ],
+      "rules": [
+        {
+          "id": "lejia-pet",
+          "label": "指定寵物連鎖商店・動物醫院 10%（毛孩專武）",
+          "plan": null,
+          "categories": [
+            "department"
+          ],
+          "merchants": [
+            "寵物",
+            "動物醫院",
+            "獸醫",
+            "毛孩",
+            "寵物公園",
+            "東森寵物",
+            "魚中魚",
+            "汪喵星球",
+            "怪獸部落",
+            "樂家+"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "capMode": "total",
+          "overflowBaseRate": 0.5,
+          "rate": 10.0,
+          "baseRate": 0.5,
+          "bonusRate": 9.5,
+          "bonusCap": 500,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "全台指定寵物連鎖商店（寵物公園、東森寵物、魚中魚等）與動物醫院享 10% 現金回饋（每月總回饋上限 NT$500，約刷 NT$5,000 封頂）。"
+        },
+        {
+          "id": "lejia-family",
+          "label": "親子生活 4%（超市量販・餐廳・加油・電信代扣・遠百／巨城）",
+          "plan": null,
+          "categories": [
+            "convenience",
+            "dining",
+            "transport",
+            "bills",
+            "department"
+          ],
+          "merchants": [
+            "愛買",
+            "美廉社",
+            "家樂福",
+            "餐廳",
+            "餐飲",
+            "加油",
+            "中油",
+            "gogoro",
+            "tesla",
+            "中華電信",
+            "台灣大哥大",
+            "遠傳",
+            "電信",
+            "誠品",
+            "博客來",
+            "遠東百貨",
+            "sogo",
+            "巨城",
+            "樂家+"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "strictMerchantOnly": true,
+          "rate": 4.0,
+          "baseRate": 0.5,
+          "bonusRate": 3.5,
+          "bonusCap": 200,
+          "capPeriod": "monthly",
+          "minSpend": 3000,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "遠銀自扣且當期一般消費滿 NT$3,000，指定家庭／量販／加油／電信通路享 4%（加碼 3.5% 月上限 NT$200，可刷 NT$5,714）。"
+        },
+        {
+          "id": "lejia-foreign",
+          "label": "海外一般消費 2.5% 現金回饋無上限",
+          "plan": null,
+          "categories": [
+            "travel",
+            "japan"
+          ],
+          "merchants": [
+            "海外",
+            "日本",
+            "韓國",
+            "泰國",
+            "歐洲",
+            "美國",
+            "新加坡"
+          ],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 2.5,
+          "baseRate": 2.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": true,
+          "note": "海外消費享 2.5% 現金回饋無上限（扣 1.5% 海外手續費淨賺 1.0%）。"
+        },
+        {
+          "id": "lejia-general",
+          "label": "國內一般消費 0.5% 無上限",
+          "plan": null,
+          "categories": [
+            "general"
+          ],
+          "merchants": [],
+          "paymentMethods": [
+            "實體卡",
+            "Apple Pay"
+          ],
+          "rate": 0.5,
+          "baseRate": 0.5,
+          "bonusRate": 0,
+          "bonusCap": null,
+          "capPeriod": "monthly",
+          "minSpend": 0,
+          "requiresRegistration": false,
+          "requiresHighAsset": false,
+          "isForeign": false,
+          "note": "國內一般消費 0.5% 現金回饋無上限；學雜費享免手續費與分期 0 利率。"
+        }
+      ]
     }
   ],
   "registrations": [
@@ -3967,6 +5056,21 @@
       "reward": "確保拿滿 3%~3.8% 避免掉回 0.3%",
       "url": "https://www.cathaybk.com.tw/cathaybk/personal/product/credit-card/cards/cube/",
       "priority": "low"
+    },
+    {
+      "id": "reg-ctbc-uniopen",
+      "title": "中信 uniopen 聯名卡・每月踩點／icash Pay 與國外實體檔期登錄",
+      "bank": "中國信託",
+      "cardIds": [
+        "ctbc-uniopen"
+      ],
+      "scheduleType": "monthly",
+      "dayOfMonth": 1,
+      "time": "10:00",
+      "quota": "每月確認 icash Pay 綁定名額與海外實體／主題日活動登錄",
+      "reward": "統一集團最高 8%~11%、海外實體最高 6%~11% OPENPOINT",
+      "url": "https://www.ctbcbank.com/twrbo/zh_tw/cc_index/cc_discount_index.html",
+      "priority": "medium"
     }
   ],
   "liveNews": [
