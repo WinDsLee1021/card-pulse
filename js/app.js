@@ -33,7 +33,7 @@
     { country: "泰國", terms: ["泰國", "泰銖", "thb", "曼谷", "清邁"] },
     { country: "新加坡", terms: ["新加坡", "新幣", "sgd"] },
     { country: "美國", terms: ["美國", "美元", "美金", "usd", "紐約", "洛杉磯"] },
-    { country: "歐洲", terms: ["歐洲", "歐元", "eur", "英國", "法國", "德國", "義大利", "瑞士"] },
+    { country: "歐洲", terms: ["歐洲", "歐盟", "歐元", "eur", "英國", "法國", "德國", "義大利", "瑞士"] },
   ];
 
   const FOREIGN_QUERY_TERMS = ["海外", "國外", "外幣", "出國", "免稅店", "日韓", "日韓泰"];
@@ -65,6 +65,9 @@
     "icashpay",
     "open錢包",
     "悠遊付",
+    "全盈+pay",
+    "全盈pay",
+    "px pay",
   ];
 
   const CARD_NAME_STOPWORDS = new Set([
@@ -141,6 +144,12 @@
   function getForeignFeeRate() {
     const r = Number(appState.data?.meta?.foreignFeeRate);
     return Number.isFinite(r) && r >= 0 ? r : 1.5;
+  }
+
+  function getCapPeriodLabel(capPeriod) {
+    if (capPeriod === "yearly") return "年";
+    if (capPeriod === "quarterly") return "季";
+    return "月";
   }
 
   function getRegistrationPeriodKey(reg, now = new Date()) {
@@ -335,10 +344,10 @@
 
     const meta = appState.data?.meta || {};
     const ts = meta.lastSyncedAt || meta.lastUpdated || "";
-    const niceTs = ts ? ts.replace("T", " ").slice(0, 16) : "2026-12-25";
+    const niceTs = ts ? ts.replace("T", " ").slice(0, 16) : "2027-01-01";
     const lastUpdatedEl = $("#lastUpdatedLabel");
     if (lastUpdatedEl) {
-      lastUpdatedEl.textContent = `資料庫 v${meta.version || "2026.12"} ｜ 最後更新：${niceTs}`;
+      lastUpdatedEl.textContent = `資料庫 v${meta.version || "2027.01"} ｜ 最後更新：${niceTs}`;
     }
 
     const r = appState.exchangeRates;
@@ -560,6 +569,10 @@
 
     if (isInsuranceQuery) matchedCategories.add("insurance");
     if (isUtilityBillQuery) matchedCategories.add("bills");
+    if (targetCountry) {
+      matchedCategories.add("travel");
+      if (targetCountry === "日本") matchedCategories.add("japan");
+    }
     if (q.includes("日韓")) {
       matchedCategories.add("japan");
       matchedCategories.add("travel");
@@ -594,6 +607,14 @@
     if (q === ml) return 110;
     if (q.includes(ml)) {
       return ml.length >= 3 ? 105 : 100;
+    }
+    const isSpecificWalletOrMerchant =
+      SPECIFIC_WALLET_TERMS.some((w) => q.includes(w)) ||
+      ["suica", "西瓜卡", "icoca", "pasmo", "唐吉訶德", "松本清", "bic camera", "biccamera", "yodobashi"].some((s) =>
+        q.includes(s)
+      );
+    if (!isSpecificWalletOrMerchant && ctx.targetCountry && ml === ctx.targetCountry.toLowerCase()) {
+      return 100;
     }
     if (q.length >= 2 && ml.includes(q)) {
       return 95;
@@ -672,10 +693,12 @@
       }
     }
 
-    // 5. 規則標題命中（僅對非 strictMerchantOnly 且輸入長度 >= 2 啟用）
+    // 5. 規則標題命中（僅對非 strictMerchantOnly 且輸入長度 >= 2 啟用；排除括號內「移除/不含/不適用」負面說明）
     if (!rule.strictMerchantOnly && q.length >= 2) {
-      const labelLower = (rule.label || "").toLowerCase();
-      if (!(ctx.isApplePayOnly && labelLower.includes("日本")) && labelLower.includes(q)) {
+      const labelClean = (rule.label || "")
+        .toLowerCase()
+        .replace(/[（(][^）)]*(移除|不含|不適用|除外|停用|排除)[^）)]*[）)]/g, "");
+      if (!(ctx.isApplePayOnly && labelClean.includes("日本")) && labelClean.includes(q)) {
         return { matched: true, score: 85, tier: 3 };
       }
     }
@@ -686,7 +709,11 @@
     }
 
     // 6. 類別命中（Tier 2）
+    // 特定行動支付錢包查詢（如街口/LINE Pay/icash Pay/全支付）跳過寬泛 mobile_pay 類別，
+    // 避免已移除該錢包的卡片（如 2027 Unicard 移除街口）仍落入相關推薦區
+    const isSpecificWalletQuery = SPECIFIC_WALLET_TERMS.some((w) => q.includes(w));
     for (const catId of ruleCats) {
+      if (catId === "mobile_pay" && isSpecificWalletQuery) continue;
       if (ctx.matchedCategories.has(catId)) {
         return { matched: true, score: 60, tier: 2 };
       }
@@ -863,12 +890,46 @@
     };
   }
 
-  function cardNameMatchesQuery(card, ctx) {
+  const BANK_ALIASES = {
+    中信: "中國信託",
+    富邦: "台北富邦",
+    國泰: "國泰世華",
+    一銀: "第一銀行",
+    第一: "第一銀行",
+    華南: "華南銀行",
+    彰銀: "彰化銀行",
+    彰化: "彰化銀行",
+    合庫: "合作金庫",
+    遠銀: "遠東商銀",
+    遠東: "遠東商銀",
+    凱基: "凱基銀行",
+    元大: "元大銀行",
+    渣打: "渣打銀行",
+    聯邦: "聯邦銀行",
+    永豐: "永豐銀行",
+    兆豐: "兆豐銀行",
+    星展: "星展銀行",
+    玉山: "玉山銀行",
+    台新: "台新銀行",
+    滙豐: "滙豐銀行",
+    匯豐: "滙豐銀行",
+    樂天: "樂天信用卡",
+    美運: "美國運通",
+  };
+
+  function cardOrBankMatchesQuery(card, ctx) {
     const qCompact = (ctx.q || "").replace(/\s+/g, "");
     if (qCompact.length < 2 || CARD_NAME_STOPWORDS.has(ctx.q) || CARD_NAME_STOPWORDS.has(qCompact)) {
       return false;
     }
     const bankLower = String(card.bank || "").toLowerCase().replace(/\s+/g, "");
+    // 銀行名稱查詢（如「元大」「渣打」「第一銀行」「華南」「彰化」「凱基」），排除「國泰航空」等航空關鍵字
+    if (!qCompact.includes("航空")) {
+      const aliasedBank = (BANK_ALIASES[qCompact] || "").toLowerCase();
+      if (qCompact === bankLower || (aliasedBank && bankLower === aliasedBank)) {
+        return true;
+      }
+    }
     const nameCompact = String(card.name || "").toLowerCase().replace(/\s+/g, "");
     const coreName = nameCompact
       .replace(bankLower, "")
@@ -895,15 +956,24 @@
 
     for (const card of appState.data?.cards || []) {
       let bestEval = null;
-      const isCardNameHit = !foreignOnly && !ctx.isGeneralOnly && cardNameMatchesQuery(card, ctx);
+      const eligibleRules = [];
 
       for (const rule of card.rules || []) {
         if (noReg && rule.requiresRegistration) continue;
         if (noHighAsset && rule.requiresHighAsset) continue;
         if (noCap && rule.bonusCap !== null && rule.bonusCap !== undefined) continue;
+        const match = ruleMatchesContext(rule, ctx, { foreignOnly, noGeneralFallback });
+        eligibleRules.push({ rule, match });
+      }
 
-        let match = ruleMatchesContext(rule, ctx, { foreignOnly, noGeneralFallback });
-        if (isCardNameHit && (!match.matched || match.tier < 3)) {
+      const hasOwnTier3 = eligibleRules.some((x) => x.match.matched && x.match.tier >= 3);
+      const shouldPromoteByName =
+        !foreignOnly && !ctx.isGeneralOnly && !hasOwnTier3 && cardOrBankMatchesQuery(card, ctx);
+
+      for (const entry of eligibleRules) {
+        const rule = entry.rule;
+        let match = entry.match;
+        if (shouldPromoteByName && (!match.matched || match.tier < 3)) {
           match = { matched: true, score: 108, tier: 3 };
         }
         if (!match.matched) continue;
@@ -965,18 +1035,29 @@
 
   // ==================== 真實實體卡面圖片 HTML ====================
   const CONTAIN_FACE_IDS = new Set([
+    "taishin-richart",
+    "fubon-j",
+    "sinopac-daway",
+    "esun-kumamon",
+    "hsbc-liveplus",
     "mega-esecond",
     "fubon-costco",
-    "fubon-j",
-    "esun-kumamon",
-    "sinopac-daway",
-    "hsbc-liveplus",
     "hsbc-travel-sig",
-    "hsbc-travel-light",
     "esun-starlux",
     "cathay-am",
     "taishin-cx",
+    "hsbc-travel-light",
     "feib-lejia",
+    "fubon-openpossible",
+    "sc-cashback",
+    "sc-priority-infinite",
+    "dbs-funlife",
+    "dbs-travelworld",
+    "first-ileo",
+    "huanan-superdiamond",
+    "chb-mygo",
+    "kgi-mobuy",
+    "kgi-mofun",
   ]);
 
   function cardVisualHtml(card, size = "sm") {
@@ -1102,7 +1183,7 @@
       const rank = idx + 1;
       const daysLeft = daysUntil(card.validTo);
       const displayRate = hasAmount ? item.effectiveRate : item.displayNetRate;
-      const capPeriodLabel = rule.capPeriod === "quarterly" ? "季" : "月";
+      const capPeriodLabel = getCapPeriodLabel(rule.capPeriod);
 
       let capLine = "";
       if (hasAmount && item.cap !== null) {
@@ -1749,7 +1830,7 @@
             <div class="expiry-row">
               <div>
                 <strong>${escHtml(card.name)}</strong>
-                <div class="section-sub">檔期：${escHtml(card.validFrom || "2026-07-01")} ~ ${escHtml(card.validTo)}</div>
+                <div class="section-sub">檔期：${escHtml(card.validFrom || "2027-01-01")} ~ ${escHtml(card.validTo)}</div>
               </div>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="days-badge ${cls}">${d > 0 ? `剩 ${d} 天` : d === 0 ? "今日截止" : "已逾期"}</span>
@@ -2012,7 +2093,7 @@
               .map((r) => {
                 const hasCap = r.bonusCap !== null && r.bonusCap !== undefined;
                 const capText = hasCap
-                  ? `${r.capMode === "total" ? "總回饋上限" : "加碼上限"} NT$${fmtNum(r.bonusCap)}/${r.capPeriod === "quarterly" ? "季" : "月"}`
+                  ? `${r.capMode === "total" ? "總回饋上限" : "加碼上限"} NT$${fmtNum(r.bonusCap)}/${getCapPeriodLabel(r.capPeriod)}`
                   : "無上限";
                 return `
               <div class="detail-rule-box">
